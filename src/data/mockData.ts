@@ -70,6 +70,98 @@ export const MEMBERS: Member[] = [
 ];
 
 export const MEETINGS: Meeting[] = [
+  // TC CYBER 2024
+  {
+    id: 'MTG_CYBER_24_01',
+    committeeId: 'TC_CYBER',
+    name: 'TC CYBER #37 Plenary',
+    date: '2024-01-22',
+    plenaryType: 'PL',
+    locationType: 'F2F',
+    bodyType: 'TC',
+    participantsCount: 82,
+    delegatesRegistered: 98,
+    contributionsSubmitted: 38,
+    contributionsRevised: 5,
+    contributionsWithdrawn: 2,
+    contributionsAddressed: 35
+  },
+  {
+    id: 'MTG_CYBER_24_02',
+    committeeId: 'TC_CYBER',
+    name: 'TC CYBER WG Quantum Crypto Ad-hoc',
+    date: '2024-03-18',
+    plenaryType: 'ad_hoc',
+    locationType: 'remote',
+    bodyType: 'WG',
+    participantsCount: 32,
+    delegatesRegistered: 38,
+    contributionsSubmitted: 14,
+    contributionsRevised: 2,
+    contributionsWithdrawn: 1,
+    contributionsAddressed: 13
+  },
+  {
+    id: 'MTG_CYBER_24_03',
+    committeeId: 'TC_CYBER',
+    name: 'TC CYBER #38 Plenary',
+    date: '2024-05-13',
+    plenaryType: 'PL',
+    locationType: 'F2F',
+    bodyType: 'TC',
+    participantsCount: 86,
+    delegatesRegistered: 102,
+    contributionsSubmitted: 45,
+    contributionsRevised: 6,
+    contributionsWithdrawn: 2,
+    contributionsAddressed: 42
+  },
+  {
+    id: 'MTG_CYBER_24_04',
+    committeeId: 'TC_CYBER',
+    name: 'TC CYBER IoT Baseline Security Taskforce',
+    date: '2024-07-08',
+    plenaryType: 'ad_hoc',
+    locationType: 'remote',
+    bodyType: 'WG',
+    participantsCount: 35,
+    delegatesRegistered: 40,
+    contributionsSubmitted: 18,
+    contributionsRevised: 2,
+    contributionsWithdrawn: 1,
+    contributionsAddressed: 17
+  },
+  {
+    id: 'MTG_CYBER_24_05',
+    committeeId: 'TC_CYBER',
+    name: 'TC CYBER #39 Plenary',
+    date: '2024-09-16',
+    plenaryType: 'PL',
+    locationType: 'hybrid',
+    bodyType: 'TC',
+    participantsCount: 84,
+    delegatesRegistered: 99,
+    contributionsSubmitted: 40,
+    contributionsRevised: 5,
+    contributionsWithdrawn: 2,
+    contributionsAddressed: 38
+  },
+  {
+    id: 'MTG_CYBER_24_06',
+    committeeId: 'TC_CYBER',
+    name: 'TC CYBER RED Mandate Alignment',
+    date: '2024-11-18',
+    plenaryType: 'ad_hoc',
+    locationType: 'remote',
+    bodyType: 'WG',
+    participantsCount: 40,
+    delegatesRegistered: 46,
+    contributionsSubmitted: 20,
+    contributionsRevised: 3,
+    contributionsWithdrawn: 1,
+    contributionsAddressed: 19
+  },
+
   // TC CYBER 2025
   {
     id: 'MTG_CYBER_25_01',
@@ -238,6 +330,68 @@ export const MEETINGS: Meeting[] = [
     contributionsWithdrawn: 1,
     contributionsAddressed: 32
   },
+  {
+    id: 'MTG_CYBER_26_03',
+    committeeId: 'TC_CYBER',
+    name: 'TC CYBER #46 Plenary',
+    date: '2026-04-20',
+    plenaryType: 'PL',
+    locationType: 'hybrid',
+    bodyType: 'TC',
+    participantsCount: 92,
+    delegatesRegistered: 108,
+    contributionsSubmitted: 46,
+    contributionsRevised: 5,
+    contributionsWithdrawn: 2,
+    contributionsAddressed: 43
+  },
+
+  // ISG F5G 2024
+  {
+    id: 'MTG_F5G_24_01',
+    committeeId: 'ISG_F5G',
+    name: 'ISG F5G #17 Plenary',
+    date: '2024-02-12',
+    plenaryType: 'PL',
+    locationType: 'F2F',
+    bodyType: 'TC',
+    participantsCount: 48,
+    delegatesRegistered: 56,
+    contributionsSubmitted: 26,
+    contributionsRevised: 3,
+    contributionsWithdrawn: 1,
+    contributionsAddressed: 25
+  },
+  {
+    id: 'MTG_F5G_24_02',
+    committeeId: 'ISG_F5G',
+    name: 'ISG F5G #18 Plenary',
+    date: '2024-06-17',
+    plenaryType: 'PL',
+    locationType: 'remote',
+    bodyType: 'TC',
+    participantsCount: 50,
+    delegatesRegistered: 58,
+    contributionsSubmitted: 28,
+    contributionsRevised: 4,
+    contributionsWithdrawn: 1,
+    contributionsAddressed: 27
+  },
+  {
+    id: 'MTG_F5G_24_03',
+    committeeId: 'ISG_F5G',
+    name: 'ISG F5G #19 Plenary',
+    date: '2024-10-14',
+    plenaryType: 'PL',
+    locationType: 'hybrid',
+    bodyType: 'TC',
+    participantsCount: 54,
+    delegatesRegistered: 62,
+    contributionsSubmitted: 31,
+    contributionsRevised: 4,
+    contributionsWithdrawn: 1,
+    contributionsAddressed: 30
+  },
 
   // ISG F5G 2025
   {
@@ -286,7 +440,39 @@ export const MEETINGS: Meeting[] = [
     contributionsAddressed: 32
   },
 
-  // SDG OpenCAPIF 2025 & 2026
+  // SDG OpenCAPIF 2024
+  {
+    id: 'MTG_CAPIF_24_01',
+    committeeId: 'SDG_OPENCAPIF',
+    name: 'OpenCAPIF Release 2 Review',
+    date: '2024-04-15',
+    plenaryType: 'PL',
+    locationType: 'remote',
+    bodyType: 'TC',
+    participantsCount: 25,
+    delegatesRegistered: 30,
+    contributionsSubmitted: 14,
+    contributionsRevised: 1,
+    contributionsWithdrawn: 0,
+    contributionsAddressed: 14
+  },
+  {
+    id: 'MTG_CAPIF_24_02',
+    committeeId: 'SDG_OPENCAPIF',
+    name: 'OpenCAPIF Release 3 Sprint',
+    date: '2024-09-23',
+    plenaryType: 'PL',
+    locationType: 'F2F',
+    bodyType: 'TC',
+    participantsCount: 30,
+    delegatesRegistered: 34,
+    contributionsSubmitted: 18,
+    contributionsRevised: 2,
+    contributionsWithdrawn: 1,
+    contributionsAddressed: 17
+  },
+
+  // SDG OpenCAPIF 2025
   {
     id: 'MTG_CAPIF_25_01',
     committeeId: 'SDG_OPENCAPIF',
@@ -320,7 +506,16 @@ export const MEETINGS: Meeting[] = [
 ];
 
 export const CONTRIBUTIONS: Contribution[] = [
-  // TC CYBER contributions
+  // TC CYBER 2024 contributions
+  { id: 'C24_01', code: 'CYBER(24)037_01', committeeId: 'TC_CYBER', meetingId: 'MTG_CYBER_24_01', date: '2024-01-20', memberId: 'M01', memberName: 'Orange S.A.', title: 'Draft TS on Quantum-Safe Cryptography State of the Art', status: 'Approved', type: 'draft_WI' },
+  { id: 'C24_02', code: 'CYBER(24)037_02', committeeId: 'TC_CYBER', meetingId: 'MTG_CYBER_24_01', date: '2024-01-21', memberId: 'M07', memberName: 'BSI Germany', title: 'nWI: Baseline security requirements for consumer IoT (Part 2)', status: 'Approved', type: 'nWI' },
+  { id: 'C24_03', code: 'CYBER(24)037_03', committeeId: 'TC_CYBER', meetingId: 'MTG_CYBER_24_01', date: '2024-01-21', memberId: 'M03', memberName: 'Ericsson LM', title: 'NIS2 incident notification schema mapping', status: 'Approved', type: 'draft_WI' },
+  { id: 'C24_04', code: 'CYBER(24)038_01', committeeId: 'TC_CYBER', meetingId: 'MTG_CYBER_24_03', date: '2024-05-11', memberId: 'M06', memberName: 'ANSSI', title: 'Common criteria security assurance baseline in 5G core', status: 'Approved', type: 'draft_WI' },
+  { id: 'C24_05', code: 'CYBER(24)038_02', committeeId: 'TC_CYBER', meetingId: 'MTG_CYBER_24_03', date: '2024-05-12', memberId: 'M05', memberName: 'Huawei Technologies', title: 'nWI proposal on supply chain SBOM transparency', status: 'Approved', type: 'nWI' },
+  { id: 'C24_06', code: 'CYBER(24)039_01', committeeId: 'TC_CYBER', meetingId: 'MTG_CYBER_24_05', date: '2024-09-14', memberId: 'M02', memberName: 'Deutsche Telekom AG', title: 'Draft EN 304 150 on Radio Equipment Directive compliance', status: 'Approved', type: 'draft_WI' },
+  { id: 'C24_07', code: 'CYBER(24)039_02', committeeId: 'TC_CYBER', meetingId: 'MTG_CYBER_24_05', date: '2024-09-15', memberId: 'M08', memberName: 'Thales DIS', title: 'Hardware Security Elements for PQC algorithms', status: 'Noted', type: 'discussion' },
+
+  // TC CYBER 2025 contributions
   { id: 'C01', code: 'CYBER(25)041_01', committeeId: 'TC_CYBER', meetingId: 'MTG_CYBER_25_01', date: '2025-01-18', memberId: 'M01', memberName: 'Orange S.A.', title: 'Draft TS on Cyber Resilience for IoT Edge', status: 'Approved', type: 'draft_WI' },
   { id: 'C02', code: 'CYBER(25)041_02', committeeId: 'TC_CYBER', meetingId: 'MTG_CYBER_25_01', date: '2025-01-18', memberId: 'M02', memberName: 'Deutsche Telekom AG', title: 'New Work Item Proposal on Quantum-Safe TLS Migration', status: 'Approved', type: 'nWI' },
   { id: 'C03', code: 'CYBER(25)041_03', committeeId: 'TC_CYBER', meetingId: 'MTG_CYBER_25_01', date: '2025-01-19', memberId: 'M03', memberName: 'Ericsson LM', title: 'NIS2 Security Baseline Mapping', status: 'Noted', type: 'discussion' },
@@ -355,6 +550,8 @@ export const CONTRIBUTIONS: Contribution[] = [
   { id: 'C26', code: 'CYBER(26)045_05', committeeId: 'TC_CYBER', meetingId: 'MTG_CYBER_26_01', date: '2026-01-18', memberId: 'M09', memberName: 'Telecom Italia S.p.A.', title: 'Energy-efficient TLS session management', status: 'Postponed', type: 'discussion' },
 
   // ISG F5G Contributions
+  { id: 'C30_24', code: 'F5G(24)017_01', committeeId: 'ISG_F5G', meetingId: 'MTG_F5G_24_01', date: '2024-02-10', memberId: 'M20', memberName: 'Huawei Technologies', title: 'F5G Generation 3 Optical Baseline Requirements', status: 'Approved', type: 'draft_WI' },
+  { id: 'C31_24', code: 'F5G(24)018_01', committeeId: 'ISG_F5G', meetingId: 'MTG_F5G_24_02', date: '2024-06-15', memberId: 'M21', memberName: 'Orange S.A.', title: 'nWI: Green Optical Metrics and Energy Saving', status: 'Approved', type: 'nWI' },
   { id: 'C30', code: 'F5G(25)021_01', committeeId: 'ISG_F5G', meetingId: 'MTG_F5G_25_01', date: '2025-02-08', memberId: 'M20', memberName: 'Huawei Technologies', title: 'GS F5G 014: F5G-Advanced Architecture Release 3', status: 'Approved', type: 'draft_WI' },
   { id: 'C31', code: 'F5G(25)021_02', committeeId: 'ISG_F5G', meetingId: 'MTG_F5G_25_01', date: '2025-02-08', memberId: 'M21', memberName: 'Orange S.A.', title: 'GR on Green Optical Transmission Metrics', status: 'Approved', type: 'draft_WI' },
   { id: 'C32', code: 'F5G(25)021_03', committeeId: 'ISG_F5G', meetingId: 'MTG_F5G_25_01', date: '2025-02-09', memberId: 'M22', memberName: 'Telefonica S.A.', title: 'nWI: High-speed Fiber to the Room (FTTR) Phase 2', status: 'Approved', type: 'nWI' },
@@ -362,6 +559,8 @@ export const CONTRIBUTIONS: Contribution[] = [
   { id: 'C34', code: 'F5G(25)022_02', committeeId: 'ISG_F5G', meetingId: 'MTG_F5G_25_03', date: '2025-09-07', memberId: 'M24', memberName: 'ZTE Corporation', title: 'LS Out to Broadband Forum on FTTR YANG models', status: 'Approved', type: 'LS' },
 
   // SDG OpenCAPIF Contributions
+  { id: 'C40_24', code: 'CAPIF(24)002_01', committeeId: 'SDG_OPENCAPIF', meetingId: 'MTG_CAPIF_24_01', date: '2024-04-12', memberId: 'M30', memberName: 'Telefonica S.A.', title: 'OpenCAPIF Release 2 Deployment & Containerization', status: 'Approved', type: 'draft_WI' },
+  { id: 'C41_24', code: 'CAPIF(24)003_01', committeeId: 'SDG_OPENCAPIF', meetingId: 'MTG_CAPIF_24_02', date: '2024-09-20', memberId: 'M31', memberName: 'University of Patras', title: 'nWI: Automated Testing Framework for CAPIF Core Functions', status: 'Approved', type: 'nWI' },
   { id: 'C40', code: 'CAPIF(25)004_01', committeeId: 'SDG_OPENCAPIF', meetingId: 'MTG_CAPIF_25_01', date: '2025-03-22', memberId: 'M30', memberName: 'Telefonica S.A.', title: 'OpenCAPIF Release 4 Code Architecture & CI Pipeline', status: 'Approved', type: 'draft_WI' },
   { id: 'C41', code: 'CAPIF(25)004_02', committeeId: 'SDG_OPENCAPIF', meetingId: 'MTG_CAPIF_25_01', date: '2025-03-23', memberId: 'M31', memberName: 'University of Patras', title: 'API Invoker Onboarding Automated Testing Suite', status: 'Approved', type: 'draft_WI' },
   { id: 'C42', code: 'CAPIF(25)004_03', committeeId: 'SDG_OPENCAPIF', meetingId: 'MTG_CAPIF_25_01', date: '2025-03-23', memberId: 'M32', memberName: 'Hewlett Packard Enterprise', title: 'nWI: CAMARA API Gateway Integration Adapter', status: 'Approved', type: 'nWI' },
@@ -524,7 +723,7 @@ export const WORK_ITEMS: WorkItem[] = [
     status: 'new',
     creationDate: '2026-01-20',
     targetPublicationDate: '2026-12-15',
-    rapporteur: { name: 'Dr. Marcus Weber', organization: 'BSI Germany', email: 'marcus.weber@bsi.bund.de' }, // Marcus Weber has 5 WIs -> OVERLOAD RISK!
+    rapporteur: { name: 'Dr. Marcus Weber', organization: 'BSI Germany', email: 'marcus.weber@bsi.bund.de' },
     milestones: [
       { name: 'Early Draft', targetDate: '2026-05-30', delayDays: 0 }
     ],
@@ -631,7 +830,7 @@ export const OFFICIALS: Official[] = [
     organization: 'Zeata Monitoring Ltd',
     role: 'Chair',
     termStartDate: '2023-04-01',
-    termEndDate: '2025-03-31', // Expired or expiring soon depending on view!
+    termEndDate: '2025-03-31',
     email: 'charles.brookson@zeata.co.uk'
   },
   {
@@ -651,7 +850,7 @@ export const OFFICIALS: Official[] = [
     organization: 'BlackBerry UK',
     role: 'Vice-Chair',
     termStartDate: '2024-05-01',
-    termEndDate: '2026-04-30', // Expiring in ~2 months in 2026 view!
+    termEndDate: '2026-04-30',
     email: 'gniblett@blackberry.com'
   },
   {
@@ -701,7 +900,36 @@ export const OFFICIALS: Official[] = [
 ];
 
 export const LIAISONS: LiaisonStatement[] = [
-  // TC CYBER LS
+  // TC CYBER 2024 LS
+  {
+    id: 'LS_24_01',
+    committeeId: 'TC_CYBER',
+    direction: 'IN',
+    partnerOrganization: '3GPP SA3',
+    subject: 'Request for feedback on PQC cipher suites for 5G-Advanced',
+    date: '2024-03-12',
+    status: 'Answered'
+  },
+  {
+    id: 'LS_24_02',
+    committeeId: 'TC_CYBER',
+    direction: 'OUT',
+    partnerOrganization: 'CEN/CENELEC JTC 13',
+    subject: 'Preliminary exchange on Cyber Resilience Act standardisation roadmap',
+    date: '2024-06-25',
+    status: 'Closed'
+  },
+  {
+    id: 'LS_24_03',
+    committeeId: 'TC_CYBER',
+    direction: 'IN',
+    partnerOrganization: 'ITU-T SG17',
+    subject: 'Liaison on Zero Trust guidelines and network security baselines',
+    date: '2024-10-18',
+    status: 'Answered'
+  },
+
+  // TC CYBER 2025 LS
   {
     id: 'LS_01',
     committeeId: 'TC_CYBER',
@@ -756,6 +984,8 @@ export const LIAISONS: LiaisonStatement[] = [
     date: '2025-11-12',
     status: 'Received'
   },
+
+  // TC CYBER 2026 LS
   {
     id: 'LS_07',
     committeeId: 'TC_CYBER',

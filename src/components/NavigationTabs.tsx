@@ -6,8 +6,7 @@ import {
   FileText,
   BookmarkCheck,
   UserCheck,
-  Share2,
-  Database
+  Share2
 } from 'lucide-react';
 import { CompleteDashboardKPIs } from '../utils/kpiEngine';
 
@@ -18,8 +17,7 @@ export type TabKey =
   | 'contributions'
   | 'workItems'
   | 'officials'
-  | 'externalRelations'
-  | 'data';
+  | 'externalRelations';
 
 interface NavigationTabsProps {
   activeTab: TabKey;
@@ -82,12 +80,6 @@ export const NavigationTabs: React.FC<NavigationTabsProps> = ({
       label: 'External Relations (LS)',
       icon: Share2,
       badge: kpis.externalRelations.totalLS > 0 ? kpis.externalRelations.totalLS : null
-    },
-    {
-      key: 'data' as TabKey,
-      label: 'Data & Import',
-      icon: Database,
-      badge: null
     }
   ];
 

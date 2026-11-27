@@ -9,7 +9,8 @@ import {
   FilterState,
   ContributionStatus,
   ContributionType,
-  DeliverableType
+  DeliverableType,
+  WorkItemStatus
 } from '../types';
 
 export interface MeetingsKPIResult {
@@ -136,6 +137,22 @@ const MONTH_NAMES = [
   'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'
 ];
 
+export function getFilterPeriodBounds(filter: FilterState): { start: Date; end: Date } {
+  if (filter.month === 0) {
+    // Entire year: Jan 1 00:00:00 to Dec 31 23:59:59
+    return {
+      start: new Date(filter.year, 0, 1, 0, 0, 0),
+      end: new Date(filter.year, 11, 31, 23, 59, 59)
+    };
+  } else {
+    // Specific month: 1st of month to last day of month
+    return {
+      start: new Date(filter.year, filter.month - 1, 1, 0, 0, 0),
+      end: new Date(filter.year, filter.month, 0, 23, 59, 59)
+    };
+  }
+}
+
 export function isDateInFilter(dateStr: string, filter: FilterState): boolean {
   if (!dateStr) return false;
   const d = new Date(dateStr);
@@ -160,6 +177,8 @@ export function computeDashboardKPIs(
   allOfficials: Official[],
   allLiaisons: LiaisonStatement[]
 ): CompleteDashboardKPIs {
+  const { start: periodStart, end: periodEnd } = getFilterPeriodBounds(filter);
+
   // 1. Filter dataset by committee
   const committeeFilter = (itemCommitteeId: string) =>
     filter.committeeId === 'ALL' || itemCommitteeId === filter.committeeId;
@@ -176,7 +195,7 @@ export function computeDashboardKPIs(
     (ls) => committeeFilter(ls.committeeId) && isDateInFilter(ls.date, filter)
   );
 
-  // 2. MEETINGS KPIs
+  // 2. MEETINGS KPIs (Discrete events in period)
   let plenaryCount = 0;
   let adHocCount = 0;
   let f2fCount = 0;
@@ -238,11 +257,22 @@ export function computeDashboardKPIs(
     meetingsList: filteredMeetings.sort((a, b) => b.date.localeCompare(a.date))
   };
 
-  // 3. MEMBERS KPIs
+  // 3. MEMBERS KPIs (Continuous active roster during period + discrete join/leave events)
   const scopeMembers = allMembers.filter((m) => committeeFilter(m.committeeId));
   const newMembers = scopeMembers.filter((m) => isDateInFilter(m.joinedDate, filter));
   const leftMembers = scopeMembers.filter((m) => m.leftDate && isDateInFilter(m.leftDate, filter));
-  const totalActiveMembers = scopeMembers.filter((m) => m.status === 'active' || m.status === 'joined').length;
+
+  // A member was active in this period if joined on/before periodEnd and not departed before periodStart
+  const activeMembersInPeriod = scopeMembers.filter((m) => {
+    const joined = new Date(m.joinedDate);
+    if (joined > periodEnd) return false;
+    if (m.leftDate) {
+      const left = new Date(m.leftDate);
+      if (left < periodStart) return false;
+    }
+    return true;
+  });
+  const totalActiveMembers = activeMembersInPeriod.length;
 
   // Aggregate contributions per member
   const memberContribMap: Record<string, MemberContributionStat> = {};
@@ -288,7 +318,7 @@ export function computeDashboardKPIs(
     allContributors: allContributorsList
   };
 
-  // 4. CONTRIBUTIONS KPIs
+  // 4. CONTRIBUTIONS KPIs (Discrete events in period)
   const byStatus: Record<ContributionStatus, number> = {
     Approved: 0,
     Noted: 0,
@@ -323,17 +353,34 @@ export function computeDashboardKPIs(
     contributionsList: filteredContributions.sort((a, b) => b.date.localeCompare(a.date))
   };
 
-  // 5. WORK ITEMS KPIs
+  // 5. WORK ITEMS KPIs (Continuous pipeline active in period + discrete creation/publication/stopping)
   const scopeWorkItems = allWorkItems.filter((wi) => committeeFilter(wi.committeeId));
-  
-  // Active WIs in scope
-  const activeWIs = scopeWorkItems.filter((wi) => wi.status === 'active' || wi.status === 'new');
+
+  // A work item was active in this period if created before or during the period,
+  // and wasn't stopped or published before the period started.
+  const activeWIsInPeriod = scopeWorkItems.filter((wi) => {
+    const created = new Date(wi.creationDate);
+    if (created > periodEnd) return false;
+
+    if (wi.stoppedDate) {
+      const stopped = new Date(wi.stoppedDate);
+      if (stopped < periodStart) return false;
+    }
+
+    if (wi.publicationDate) {
+      const published = new Date(wi.publicationDate);
+      if (published < periodStart) return false;
+    }
+
+    return true;
+  });
+
   const newWIsInPeriod = scopeWorkItems.filter((wi) => isDateInFilter(wi.creationDate, filter));
   const stoppedWIsInPeriod = scopeWorkItems.filter(
-    (wi) => wi.status === 'stopped' && wi.stoppedDate && isDateInFilter(wi.stoppedDate, filter)
+    (wi) => wi.stoppedDate && isDateInFilter(wi.stoppedDate, filter)
   );
   const publicationsInPeriod = scopeWorkItems.filter(
-    (wi) => wi.status === 'published' && wi.publicationDate && isDateInFilter(wi.publicationDate, filter)
+    (wi) => wi.publicationDate && isDateInFilter(wi.publicationDate, filter)
   );
 
   const publicationsByType: Record<DeliverableType, number> = {
@@ -358,7 +405,7 @@ export function computeDashboardKPIs(
     EN: 0,
     EG: 0
   };
-  activeWIs.forEach((wi) => {
+  activeWIsInPeriod.forEach((wi) => {
     if (activeWIsByType[wi.deliverableType] !== undefined) {
       activeWIsByType[wi.deliverableType]++;
     }
@@ -366,7 +413,7 @@ export function computeDashboardKPIs(
 
   // Calculate milestone average delay
   const allDelays: number[] = [];
-  scopeWorkItems.forEach((wi) => {
+  activeWIsInPeriod.forEach((wi) => {
     wi.milestones.forEach((m) => {
       if (m.achievedDate) {
         allDelays.push(m.delayDays);
@@ -377,12 +424,14 @@ export function computeDashboardKPIs(
     ? Math.round(allDelays.reduce((a, b) => a + b, 0) / allDelays.length)
     : 0;
 
-  // WIs without rapporteur
-  const wiWithoutRapporteurList = activeWIs.filter((wi) => !wi.rapporteur || !wi.rapporteur.name);
+  // WIs without rapporteur in this active period
+  const wiWithoutRapporteurList = activeWIsInPeriod.filter(
+    (wi) => !wi.rapporteur || !wi.rapporteur.name
+  );
 
-  // Rapporteur workload mapping
+  // Rapporteur workload mapping based on deliverables active in this period
   const rapporteurMap: Record<string, RapporteurWorkload> = {};
-  activeWIs.forEach((wi) => {
+  activeWIsInPeriod.forEach((wi) => {
     if (wi.rapporteur && wi.rapporteur.name) {
       const key = `${wi.rapporteur.name} (${wi.rapporteur.organization})`;
       if (!rapporteurMap[key]) {
@@ -409,8 +458,40 @@ export function computeDashboardKPIs(
     .filter((r) => r.isOverloaded)
     .sort((a, b) => b.activeWIsCount - a.activeWIsCount);
 
+  // Filter the list of WIs displayed in the registry:
+  // Items that were active, created, stopped, or published in this period
+  const periodWorkItemsList = scopeWorkItems
+    .filter((wi) => {
+      const created = new Date(wi.creationDate);
+      if (created > periodEnd) return false;
+
+      if (isDateInFilter(wi.creationDate, filter)) return true;
+      if (wi.publicationDate && isDateInFilter(wi.publicationDate, filter)) return true;
+      if (wi.stoppedDate && isDateInFilter(wi.stoppedDate, filter)) return true;
+
+      const notStoppedYet = !wi.stoppedDate || new Date(wi.stoppedDate) >= periodStart;
+      const notPublishedYet = !wi.publicationDate || new Date(wi.publicationDate) >= periodStart;
+      return notStoppedYet && notPublishedYet;
+    })
+    .map((wi) => {
+      let effectiveStatus: WorkItemStatus = 'active';
+      if (wi.stoppedDate && isDateInFilter(wi.stoppedDate, filter)) {
+        effectiveStatus = 'stopped';
+      } else if (wi.publicationDate && isDateInFilter(wi.publicationDate, filter)) {
+        effectiveStatus = 'published';
+      } else if (isDateInFilter(wi.creationDate, filter)) {
+        effectiveStatus = 'new';
+      } else {
+        effectiveStatus = 'active';
+      }
+      return {
+        ...wi,
+        effectivePeriodStatus: effectiveStatus
+      };
+    });
+
   const workItemsKPI: WorkItemsKPIResult = {
-    totalActiveWIs: activeWIs.length,
+    totalActiveWIs: activeWIsInPeriod.length,
     newWIsCount: newWIsInPeriod.length,
     stoppedWIsCount: stoppedWIsInPeriod.length,
     publicationsCount: publicationsInPeriod.length,
@@ -421,20 +502,24 @@ export function computeDashboardKPIs(
     wiWithoutRapporteurList,
     overloadedRapporteurs,
     allRapporteursWorkload,
-    workItemsList: scopeWorkItems
+    workItemsList: periodWorkItemsList
   };
 
-  // 6. OFFICIALS KPIs
+  // 6. OFFICIALS KPIs (Active mandates in period)
   const scopeOfficials = allOfficials.filter((o) => committeeFilter(o.committeeId));
-  // Reference date for alerts: current simulated date in view or filter year/month
-  const refDate = new Date(filter.year, filter.month > 0 ? filter.month - 1 : 11, 28);
+
+  const activeOfficialsInPeriod = scopeOfficials.filter((off) => {
+    const start = new Date(off.termStartDate);
+    const end = new Date(off.termEndDate);
+    return start <= periodEnd && end >= periodStart;
+  });
 
   const alerts: OfficialAlert[] = [];
-  scopeOfficials.forEach((off) => {
+  activeOfficialsInPeriod.forEach((off) => {
     const committee = allCommittees.find((c) => c.id === off.committeeId);
     const committeeName = committee ? committee.code : off.committeeId;
     const endDate = new Date(off.termEndDate);
-    const diffTime = endDate.getTime() - refDate.getTime();
+    const diffTime = endDate.getTime() - periodEnd.getTime();
     const daysRemaining = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
 
     if (daysRemaining < 0) {
@@ -477,8 +562,8 @@ export function computeDashboardKPIs(
   ).length;
 
   const officialsKPI: OfficialsKPIResult = {
-    totalOfficials: scopeOfficials.length,
-    officialsList: scopeOfficials,
+    totalOfficials: activeOfficialsInPeriod.length,
+    officialsList: activeOfficialsInPeriod,
     alerts: alerts.sort((a, b) => a.daysRemaining - b.daysRemaining),
     urgentCandidatureNeededCount
   };
@@ -512,7 +597,7 @@ export function computeDashboardKPIs(
     liaisonsList: filteredLiaisons.sort((a, b) => b.date.localeCompare(a.date))
   };
 
-  // 8. MONTHLY TRENDS (for the entire filter.year)
+  // 8. MONTHLY TRENDS (for the selected filter.year across all 12 months)
   const monthlyTrends: MonthlyTrendPoint[] = MONTH_NAMES.map((name, idx) => {
     const monthNum = idx + 1;
     const mFilter: FilterState = { ...filter, month: monthNum };
@@ -527,7 +612,7 @@ export function computeDashboardKPIs(
       (wi) => committeeFilter(wi.committeeId) && isDateInFilter(wi.creationDate, mFilter)
     );
     const mPubs = allWorkItems.filter(
-      (wi) => wi.status === 'published' && wi.publicationDate && committeeFilter(wi.committeeId) && isDateInFilter(wi.publicationDate, mFilter)
+      (wi) => wi.publicationDate && committeeFilter(wi.committeeId) && isDateInFilter(wi.publicationDate, mFilter)
     );
     const mLiaisons = allLiaisons.filter(
       (l) => committeeFilter(l.committeeId) && isDateInFilter(l.date, mFilter)

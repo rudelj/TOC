@@ -53,7 +53,8 @@ export const WorkItemsView: React.FC<WorkItemsViewProps> = ({ kpis }) => {
       (wi.rapporteur?.name && wi.rapporteur.name.toLowerCase().includes(searchTerm.toLowerCase()));
     const matchesDeliverable =
       deliverableFilter === 'ALL' || wi.deliverableType === deliverableFilter;
-    const matchesStatus = statusFilter === 'ALL' || wi.status === statusFilter;
+    const displayStatus = wi.effectivePeriodStatus || wi.status;
+    const matchesStatus = statusFilter === 'ALL' || displayStatus === statusFilter;
 
     return matchesSearch && matchesDeliverable && matchesStatus;
   });
@@ -389,16 +390,16 @@ export const WorkItemsView: React.FC<WorkItemsViewProps> = ({ kpis }) => {
                     <td className="py-3 px-4 text-center">
                       <span
                         className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
-                          wi.status === 'published'
+                          (wi.effectivePeriodStatus || wi.status) === 'published'
                             ? 'bg-emerald-100 text-emerald-800'
-                            : wi.status === 'stopped'
+                            : (wi.effectivePeriodStatus || wi.status) === 'stopped'
                             ? 'bg-rose-100 text-rose-800'
-                            : wi.status === 'new'
+                            : (wi.effectivePeriodStatus || wi.status) === 'new'
                             ? 'bg-sky-100 text-sky-800'
                             : 'bg-blue-100 text-blue-800'
                         }`}
                       >
-                        {wi.status}
+                        {wi.effectivePeriodStatus || wi.status}
                       </span>
                     </td>
                   </tr>

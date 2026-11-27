@@ -74,6 +74,7 @@ export interface WorkItem {
   committeeId: string;
   deliverableType: DeliverableType;
   status: WorkItemStatus;
+  effectivePeriodStatus?: WorkItemStatus;
   creationDate: string;
   targetPublicationDate: string;
   publicationDate?: string;

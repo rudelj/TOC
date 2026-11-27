@@ -19,7 +19,6 @@ import { ContributionsView } from './components/views/ContributionsView';
 import { WorkItemsView } from './components/views/WorkItemsView';
 import { OfficialsView } from './components/views/OfficialsView';
 import { ExternalRelationsView } from './components/views/ExternalRelationsView';
-import { DataManagementView } from './components/views/DataManagementView';
 
 export function App() {
   // Master data states
@@ -196,20 +195,6 @@ export function App() {
 
         {activeTab === 'externalRelations' && (
           <ExternalRelationsView kpis={kpis} filter={filter} />
-        )}
-
-        {activeTab === 'data' && (
-          <DataManagementView
-            committees={committees}
-            meetings={meetings}
-            members={members}
-            contributions={contributions}
-            workItems={workItems}
-            officials={officials}
-            liaisons={liaisons}
-            onImportData={handleImportData}
-            onResetData={handleResetData}
-          />
         )}
       </main>
 
