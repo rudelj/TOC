@@ -99,9 +99,61 @@ European Telecommunications Standards Institute (ETSI)
   };
 
   const selectedComm = committees?.find((c) => c.id === filter.committeeId);
+  const periodLabel = filter.month === 0
+    ? `Year ${filter.year} (Full Year)`
+    : `${new Date(filter.year, filter.month - 1).toLocaleString('default', { month: 'long' })} ${filter.year}`;
+
+  const committeeTitle = selectedComm
+    ? `${selectedComm.code} (${selectedComm.type}) - ${selectedComm.name}`
+    : filter.groupCategory === 'TC'
+    ? 'All Technical Committees (19 TCs Consolidated)'
+    : filter.groupCategory === 'ISG'
+    ? 'All Industry Specification Groups (15 ISGs Consolidated)'
+    : filter.groupCategory === 'SDG'
+    ? 'All Software Development Groups (4 SDGs Consolidated)'
+    : filter.groupCategory === 'OTHER'
+    ? 'All Special Committees & Other TBs (5 Bodies Consolidated)'
+    : `All Technical Bodies (${committees?.length || 0} Committees Consolidated)`;
 
   return (
     <div className="space-y-6">
+      {/* Scope Banner matching Overview and Trends with Lead Technical Officer */}
+      <div className="bg-gradient-to-r from-[#003764] to-[#005a9c] text-white rounded-xl p-5 shadow-sm border border-[#002b4d]">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div>
+            <div className="flex items-center space-x-2 text-[#38bdf8] text-xs font-semibold uppercase tracking-wider">
+              <span>Officials & Mandates Governance</span>
+              <span>•</span>
+              <span>{periodLabel}</span>
+            </div>
+            <h2 className="text-xl font-bold mt-1 tracking-tight text-white">{committeeTitle}</h2>
+            {selectedComm ? (
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs text-[#e0f2fe]/90 mt-2">
+                <span>{selectedComm.description}</span>
+                <span className="hidden sm:inline text-white/40">•</span>
+                <span className="inline-flex items-center space-x-1.5 bg-white/20 backdrop-blur-xs px-2.5 py-0.5 rounded-full text-white font-medium border border-white/20 shadow-xs">
+                  <UserCheck className="w-3.5 h-3.5 text-[#38bdf8]" />
+                  <span>Lead Technical Officer: <strong className="text-white font-bold">{selectedComm.leadTechnicalOfficer}</strong></span>
+                </span>
+              </div>
+            ) : (
+              <p className="text-xs text-[#e0f2fe]/90 mt-1 max-w-3xl">
+                Governance, term expiration countdowns, and election succession planning across all active ETSI Technical Bodies.
+              </p>
+            )}
+          </div>
+          <div className="flex items-center space-x-3 bg-white/10 backdrop-blur-sm px-4 py-2 rounded-lg border border-white/15">
+            <UserCheck className="w-5 h-5 text-[#38bdf8]" />
+            <div className="text-right">
+              <div className="text-[11px] text-[#e0f2fe] font-medium">Active Officials</div>
+              <div className="text-base font-bold text-white">
+                {officials.totalOfficials} in Scope
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
       {/* Active Officials Leadership Section (TOP view) */}
       {selectedComm && (
         <TbLeadershipSection
