@@ -2,7 +2,6 @@ import React, { useState } from 'react';
 import { CompleteDashboardKPIs } from '../../utils/kpiEngine';
 import { FilterState, Official, Committee } from '../../types';
 import { KpiCard } from '../common/KpiCard';
-import { TbLeadershipSection } from '../common/TbLeadershipSection';
 import {
   UserCheck,
   AlertTriangle,
@@ -153,14 +152,6 @@ European Telecommunications Standards Institute (ETSI)
           </div>
         </div>
       </div>
-
-      {/* Active Officials Leadership Section (TOP view) */}
-      {selectedComm && (
-        <TbLeadershipSection
-          officials={officials.officialsList}
-          committeeName={selectedComm.code}
-        />
-      )}
 
       {/* KPI Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
