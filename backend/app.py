@@ -267,12 +267,16 @@ def get_officials(committee_id: Optional[str] = None):
         raise HTTPException(status_code=500, detail=str(e))
 
 @app.get("/api/work-items")
-def get_work_items(committee_id: Optional[str] = None, limit: int = 500):
-    """Retrieve real Work Items from WPMDB.dbo.View_WorkProgrammeDetail with full TypeScript contract"""
+def get_work_items(committee_id: Optional[str] = None, limit: int = 1000):
+    """Retrieve full Work Programme (WPM) deliverables from DSDB.dbo.Laurent_WorkProgrammeDetail (TOP query)"""
     try:
         c_filter = str(committee_id) if committee_id and not hasattr(committee_id, 'default') else None
         if c_filter == 'None':
             c_filter = None
+
+        clean_key = 'ALL'
+        if c_filter and c_filter != 'ALL':
+            clean_key = c_filter.split('_', 1)[-1] if '_' in c_filter else c_filter
 
         # Build TB type mapping from DSDB
         tb_type_map = {}
@@ -285,27 +289,40 @@ def get_work_items(committee_id: Optional[str] = None, limit: int = 500):
         except Exception as err:
             logger.warning(f"Could not fetch TB type map: {err}")
 
-        with get_db_cursor("WPMDB") as cursor:
+        with get_db_cursor("DSDB") as cursor:
+            where_clause = "WHERE w.STOP_FLG = 'N'"
+            if clean_key != 'ALL':
+                where_clause += f" AND w.TB_KEY1 = '{clean_key}'"
+
             sql = f"""
             SELECT TOP ({limit})
                 w.WKI_ID,
                 w.TB_KEY1,
+                w.TB_NAME,
                 w.WKI_REFERENCE,
-                ISNULL(w.Full_Title, w.WORKING_TITLE) as Title,
+                w.ETSInb,
                 w.DELIV_CLASS,
-                w.Current_Status,
+                ISNULL(w.Full_Title, w.WORKING_TITLE) as Title,
+                ISNULL(w.WKI_SCOPE, '') as WkiScope,
                 ISNULL(w.Rapporteur, '') as RapporteurName,
                 ISNULL(w.Rapporteur_Email, '') as RapporteurEmail,
-                w.Pub_Plan,
-                w.TB_App_Plan,
-                w.WG_App_Plan,
+                ISNULL(w.SupportingCompanies, '') as SupportingCompanies,
+                ISNULL(w.STFnb, '') as STFnb,
+                ISNULL(w.Current_Status, 'Active') as CurrentStatus,
+                ISNULL(w.Current_Version_Number, '') as VersionNumber,
                 w.Current_Achieve_Date,
+                ISNULL(w.Next_Status, '') as NextStatus,
+                w.Next_Target_Date,
+                ISNULL(w.[LATE?], '') as IsLate,
+                w.TB_Adoption_Date,
+                w.WG_App_Plan,
+                w.TB_App_Plan,
+                w.Pub_Plan,
                 w.STOP_FLG,
-                m.START_OF_WORK_DATE,
-                m.STABLE_DRAFT_DATE
-            FROM dbo.View_WorkProgrammeDetail w
-            LEFT JOIN dbo.view_Milestones_1_4 m ON w.WKI_ID = m.wki_id
-            WHERE w.STOP_FLG = 'N'
+                ISNULL(w.WPM_URL, '') as WpmUrl,
+                ISNULL(w.PubURL, '') as PubUrl
+            FROM dbo.Laurent_WorkProgrammeDetail w
+            {where_clause}
             ORDER BY w.WKI_ID DESC
             """
             cursor.execute(sql)
@@ -317,46 +334,45 @@ def get_work_items(committee_id: Optional[str] = None, limit: int = 500):
                 comm_type = tb_type_map.get(tb_key, 'TC')
                 c_id = f"{comm_type}_{tb_key}".replace(" ", "_")
 
-                if c_filter and c_filter != 'ALL' and c_id != c_filter:
-                    continue
+                raw_status = (r[12] or '').strip()
+                raw_status_lower = raw_status.lower()
+                status = 'published' if 'published' in raw_status_lower else \
+                         'stopped' if r[22] == 'Y' else \
+                         'new' if 'proposed' in raw_status_lower or 'adopted' in raw_status_lower else 'active'
 
-                raw_status = (r[5] or '').strip().lower()
-                status = 'published' if 'published' in raw_status else \
-                         'stopped' if r[12] == 'Y' else 'active'
+                deliv = r[5].strip() if r[5] and r[5].strip() in ('TS', 'TR', 'EN', 'GS', 'GR', 'EG') else 'TS'
+                target_date = serialize_row(r[21]) or "2026-12-31"
+                tb_app_plan = serialize_row(r[20])
+                wg_app_plan = serialize_row(r[19])
+                achieve_date = serialize_row(r[14])
+                adoption_date = serialize_row(r[18])
+                next_target_date = serialize_row(r[16])
 
-                deliv = r[4].strip() if r[4] and r[4].strip() in ('TS', 'TR', 'EN', 'GS', 'GR', 'EG') else 'TS'
-                target_date = serialize_row(r[8]) or "2026-12-31"
-                tb_app_plan = serialize_row(r[9])
-                wg_app_plan = serialize_row(r[10])
-                achieve_date = serialize_row(r[11])
-                start_work_date = serialize_row(r[13])
-                stable_draft_date = serialize_row(r[14])
+                creation_date = adoption_date or achieve_date or "2025-01-01"
 
-                creation_date = start_work_date or achieve_date or "2025-01-01"
-
-                rap_name = r[6].strip() if r[6] else ''
-                rap_email = r[7].strip() if r[7] else ''
+                rap_name = r[8].strip() if r[8] else ''
+                rap_email = r[9].strip() if r[9] else ''
 
                 rapporteur_obj = {
                     "name": rap_name,
                     "organization": "ETSI Member",
-                    "email": rap_email or f"{rap_name.lower().replace(' ', '.')}@etsi.org"
+                    "email": rap_email or (f"{rap_name.lower().replace(' ', '.')}@etsi.org" if rap_name else "")
                 } if rap_name else None
 
-                # Build genuine milestones based on real database schedule dates
+                # Build genuine milestones based on schedule dates
                 milestones = []
-                if start_work_date or achieve_date:
+                if adoption_date:
                     milestones.append({
-                        "name": "Early Draft",
-                        "targetDate": start_work_date or creation_date,
-                        "achievedDate": start_work_date or (creation_date if status != 'active' else None),
+                        "name": "TB Adoption",
+                        "targetDate": adoption_date,
+                        "achievedDate": adoption_date,
                         "delayDays": 0
                     })
-                if wg_app_plan or stable_draft_date:
+                if wg_app_plan:
                     milestones.append({
-                        "name": "Stable Draft",
-                        "targetDate": wg_app_plan or stable_draft_date or target_date,
-                        "achievedDate": stable_draft_date if stable_draft_date else None,
+                        "name": "Early / WG Draft",
+                        "targetDate": wg_app_plan,
+                        "achievedDate": wg_app_plan if status == 'published' else None,
                         "delayDays": 0
                     })
                 if tb_app_plan:
@@ -373,21 +389,46 @@ def get_work_items(committee_id: Optional[str] = None, limit: int = 500):
                     "delayDays": 0
                 })
 
+                # Format WPM and Pub URLs
+                wpm_link = r[23].strip() if r[23] else f"https://portal.etsi.org/webapp/WorkProgram/Report_WorkItem.asp?WKI_ID={r[0]}"
+                pub_link = r[24].strip().replace('\\', '/') if r[24] else None
+                if pub_link and pub_link.startswith('http://'):
+                    pub_link = pub_link.replace('http://', 'https://')
+
+                is_late_flag = bool(r[17] and 'late' in r[17].lower())
+
                 work_items.append({
                     "id": f"wi_{r[0]}",
-                    "code": r[2].strip() if r[2] else f"D{deliv}/{tb_key}-{r[0]}",
-                    "reference": r[2].strip() if r[2] else f"{deliv} {r[0]}",
-                    "title": r[3].strip() if r[3] else "Technical Specification",
+                    "wkiId": r[0],
+                    "code": r[3].strip() if r[3] else f"D{deliv}/{tb_key}-{r[0]}",
+                    "reference": f"{deliv} {r[4].strip()}" if r[4] and r[4].strip() else (r[3].strip() if r[3] else f"{deliv} {r[0]}"),
+                    "etsiNumber": r[4].strip() if r[4] else None,
+                    "title": r[6].strip() if r[6] else "Technical Specification",
+                    "scope": r[7].strip() if r[7] else None,
                     "committeeId": c_id,
+                    "subgroupName": r[2].strip() if r[2] else tb_key,
                     "deliverableType": deliv,
                     "status": status,
+                    "currentStatus": raw_status,
+                    "version": r[13].strip() if r[13] else None,
                     "creationDate": creation_date,
                     "targetPublicationDate": target_date,
                     "publicationDate": achieve_date if status == 'published' else None,
                     "stoppedDate": None,
+                    "isLate": is_late_flag,
+                    "supportingCompanies": r[10].strip() if r[10] else None,
+                    "stfNumber": r[11].strip() if r[11] else None,
+                    "wpmUrl": wpm_link,
+                    "pubUrl": pub_link,
+                    "tbAdoptionDate": adoption_date,
+                    "wgAppPlan": wg_app_plan,
+                    "tbAppPlan": tb_app_plan,
+                    "pubPlan": target_date,
+                    "nextStatus": r[15].strip() if r[15] else None,
+                    "nextTargetDate": next_target_date,
                     "rapporteur": rapporteur_obj,
                     "milestones": milestones,
-                    "averageDelayDays": 0
+                    "averageDelayDays": 14 if is_late_flag else 0
                 })
             return work_items
     except Exception as e:

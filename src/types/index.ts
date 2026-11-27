@@ -70,17 +70,34 @@ export interface WorkItemMilestone {
 
 export interface WorkItem {
   id: string;
+  wkiId?: number;
   code: string; // e.g. DTS/CYBER-00120
   reference: string; // e.g. TS 103 120
+  etsiNumber?: string; // e.g. 104 146
   title: string;
+  scope?: string;
   committeeId: string;
+  subgroupName?: string; // e.g. CYBER QSC
   deliverableType: DeliverableType;
   status: WorkItemStatus;
+  currentStatus?: string; // exact raw status from WPM, e.g. "WI proposed to TB", "Early draft", "Stable draft", "TB approval", "Published"
+  version?: string; // e.g. 1.1.1
   effectivePeriodStatus?: WorkItemStatus;
   creationDate: string;
   targetPublicationDate: string;
   publicationDate?: string;
   stoppedDate?: string;
+  isLate?: boolean;
+  supportingCompanies?: string; // Supporting member organizations
+  stfNumber?: string;
+  wpmUrl?: string; // direct portal link to WPM
+  pubUrl?: string; // direct link to PDF deliverable
+  tbAdoptionDate?: string;
+  wgAppPlan?: string;
+  tbAppPlan?: string;
+  pubPlan?: string;
+  nextStatus?: string;
+  nextTargetDate?: string;
   rapporteur: {
     name: string;
     organization: string;

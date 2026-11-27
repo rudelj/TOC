@@ -61,8 +61,8 @@ export const NavigationTabs: React.FC<NavigationTabsProps> = ({
     },
     {
       key: 'workItems' as TabKey,
-      label: 'Work Items & Rapporteurs',
-      shortLabel: 'Work Items',
+      label: 'Work Programme (WPM)',
+      shortLabel: 'WPM',
       icon: BookmarkCheck,
       badge:
         kpis.workItems.wiWithoutRapporteurCount > 0
