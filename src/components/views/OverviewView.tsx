@@ -52,29 +52,29 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
 
   return (
     <div className="space-y-6">
-      {/* Scope Banner */}
-      <div className="bg-gradient-to-r from-blue-900 to-sky-900 text-white rounded-2xl p-6 shadow-md">
+      {/* Scope Banner - DSBI Navy to Blue Gradient */}
+      <div className="bg-gradient-to-r from-[#003764] to-[#005a9c] text-white rounded-xl p-5 shadow-sm border border-[#002b4d]">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div>
-            <div className="flex items-center space-x-2 text-sky-200 text-xs font-semibold uppercase tracking-wider">
+            <div className="flex items-center space-x-2 text-[#38bdf8] text-xs font-semibold uppercase tracking-wider">
               <span>Technical Body Cockpit</span>
               <span>•</span>
               <span>{periodLabel}</span>
             </div>
-            <h2 className="text-2xl font-extrabold mt-1 tracking-tight">{committeeTitle}</h2>
+            <h2 className="text-xl font-bold mt-1 tracking-tight text-white">{committeeTitle}</h2>
             {selectedCommitteeObj && (
-              <p className="text-sm text-sky-100/90 mt-1 max-w-3xl">
+              <p className="text-xs text-[#e0f2fe]/90 mt-1 max-w-3xl">
                 {selectedCommitteeObj.description} • Lead TO:{' '}
-                <span className="font-semibold">{selectedCommitteeObj.leadTechnicalOfficer}</span>
+                <span className="font-semibold text-white">{selectedCommitteeObj.leadTechnicalOfficer}</span>
               </p>
             )}
           </div>
-          <div className="flex items-center space-x-3 bg-white/10 backdrop-blur-sm px-4 py-2.5 rounded-xl border border-white/10">
-            <ShieldCheck className="w-6 h-6 text-sky-300" />
+          <div className="flex items-center space-x-3 bg-white/10 backdrop-blur-sm px-4 py-2 rounded-lg border border-white/15">
+            <ShieldCheck className="w-5 h-5 text-[#38bdf8]" />
             <div className="text-right">
-              <div className="text-xs text-sky-200 font-medium">Compliance & Active WIs</div>
-              <div className="text-lg font-bold">
-                {kpis.workItems.totalActiveWIs} Active Deliverables
+              <div className="text-[11px] text-[#e0f2fe] font-medium">Active Deliverables</div>
+              <div className="text-base font-bold text-white">
+                {kpis.workItems.totalActiveWIs} In Pipeline
               </div>
             </div>
           </div>
@@ -231,15 +231,15 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
             </div>
             <div className="flex items-center space-x-2 text-xs">
               <span className="flex items-center space-x-1">
-                <span className="w-2.5 h-2.5 bg-blue-600 rounded-sm"></span>
+                <span className="w-2.5 h-2.5 bg-[#0066b2] rounded-sm"></span>
                 <span>Contributions</span>
               </span>
               <span className="flex items-center space-x-1">
-                <span className="w-2.5 h-2.5 bg-emerald-500 rounded-sm"></span>
+                <span className="w-2.5 h-2.5 bg-[#16a34a] rounded-sm"></span>
                 <span>Participants</span>
               </span>
               <span className="flex items-center space-x-1">
-                <span className="w-2.5 h-2.5 bg-purple-500 rounded-sm"></span>
+                <span className="w-2.5 h-2.5 bg-[#0284c7] rounded-sm"></span>
                 <span>Meetings</span>
               </span>
             </div>
@@ -261,9 +261,9 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
                   }}
                 />
                 <Legend wrapperStyle={{ fontSize: '11px', paddingTop: '10px' }} />
-                <Bar yAxisId="left" dataKey="contributions" name="Contributions" fill="#00457C" radius={[4, 4, 0, 0]} />
-                <Bar yAxisId="left" dataKey="meetingsCount" name="Meetings" fill="#8b5cf6" radius={[4, 4, 0, 0]} />
-                <Line yAxisId="right" type="monotone" dataKey="participants" name="Participants" stroke="#10b981" strokeWidth={2} dot={{ r: 3 }} />
+                <Bar yAxisId="left" dataKey="contributions" name="Contributions" fill="#0066b2" radius={[3, 3, 0, 0]} />
+                <Bar yAxisId="left" dataKey="meetingsCount" name="Meetings" fill="#0284c7" radius={[3, 3, 0, 0]} />
+                <Line yAxisId="right" type="monotone" dataKey="participants" name="Participants" stroke="#16a34a" strokeWidth={2} dot={{ r: 3 }} />
               </BarChart>
             </ResponsiveContainer>
           </div>

@@ -7,16 +7,18 @@ export default {
   theme: {
     extend: {
       colors: {
-        etsi: {
-          blue: '#00457C',
-          light: '#E6EFF5',
-          accent: '#0083CA',
-          dark: '#002B4D',
-          gold: '#EAAA00',
-          teal: '#00A3AD',
-          danger: '#D9381E',
-          success: '#107C41',
-          warning: '#F58220'
+        dsbi: {
+          navy: '#003764',
+          blue: '#005a9c',
+          etsi: '#0066b2',
+          accent: '#0284c7',
+          sky: '#38bdf8',
+          light: '#e0f2fe',
+          bg: '#f4f6fa',
+          card: '#ffffff',
+          border: '#dbe2ea',
+          text: '#1f2937',
+          muted: '#64748b'
         }
       }
     },

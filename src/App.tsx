@@ -22,13 +22,13 @@ import { ExternalRelationsView } from './components/views/ExternalRelationsView'
 
 export function App() {
   // Master data states
-  const [committees, setCommittees] = useState(COMMITTEES);
-  const [meetings, setMeetings] = useState(MEETINGS);
-  const [members, setMembers] = useState(MEMBERS);
-  const [contributions, setContributions] = useState(CONTRIBUTIONS);
-  const [workItems, setWorkItems] = useState(WORK_ITEMS);
-  const [officials, setOfficials] = useState(OFFICIALS);
-  const [liaisons, setLiaisons] = useState(LIAISONS);
+  const [committees] = useState(COMMITTEES);
+  const [meetings] = useState(MEETINGS);
+  const [members] = useState(MEMBERS);
+  const [contributions] = useState(CONTRIBUTIONS);
+  const [workItems] = useState(WORK_ITEMS);
+  const [officials] = useState(OFFICIALS);
+  const [liaisons] = useState(LIAISONS);
 
   // Filter state
   const [filter, setFilter] = useState<FilterState>({
@@ -54,28 +54,6 @@ export function App() {
       liaisons
     );
   }, [filter, committees, meetings, members, contributions, workItems, officials, liaisons]);
-
-  // Handler for custom data import
-  const handleImportData = (incoming: any) => {
-    if (incoming.committees) setCommittees(incoming.committees);
-    if (incoming.meetings) setMeetings(incoming.meetings);
-    if (incoming.members) setMembers(incoming.members);
-    if (incoming.contributions) setContributions(incoming.contributions);
-    if (incoming.workItems) setWorkItems(incoming.workItems);
-    if (incoming.officials) setOfficials(incoming.officials);
-    if (incoming.liaisons) setLiaisons(incoming.liaisons);
-  };
-
-  // Handler for resetting data to initial demo state
-  const handleResetData = () => {
-    setCommittees(COMMITTEES);
-    setMeetings(MEETINGS);
-    setMembers(MEMBERS);
-    setContributions(CONTRIBUTIONS);
-    setWorkItems(WORK_ITEMS);
-    setOfficials(OFFICIALS);
-    setLiaisons(LIAISONS);
-  };
 
   // Handler for generating an executive report dossier
   const handleExportReport = () => {
@@ -153,14 +131,14 @@ export function App() {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `ETSI-TO-Report-${filter.committeeId}-${filter.year}${filter.month > 0 ? `-M${filter.month}` : ''}.json`;
+    a.download = `ETSI-TOC-Report-${filter.committeeId}-${filter.year}${filter.month > 0 ? `-M${filter.month}` : ''}.json`;
     a.click();
     URL.revokeObjectURL(url);
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 flex flex-col font-sans">
-      {/* Header with committee, period, and alert controls */}
+    <div className="min-h-screen bg-[#f4f6fa] flex flex-col font-sans text-[#1f2937]">
+      {/* DSBI Header */}
       <Header
         committees={committees}
         filter={filter}
@@ -169,11 +147,11 @@ export function App() {
         onExportReport={handleExportReport}
       />
 
-      {/* Navigation tabs */}
+      {/* DSBI Navy Sticky Navigation Tabs */}
       <NavigationTabs activeTab={activeTab} onTabChange={setActiveTab} kpis={kpis} />
 
-      {/* Main View Area */}
-      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+      {/* Main View Area matching DSBI .main-content max-width 1440px */}
+      <main className="flex-1 max-w-[1440px] w-full mx-auto px-4 sm:px-6 lg:px-8 py-5">
         {activeTab === 'overview' && (
           <OverviewView
             kpis={kpis}
@@ -198,16 +176,18 @@ export function App() {
         )}
       </main>
 
-      {/* Footer */}
-      <footer className="bg-white border-t border-slate-200 py-4 mt-8">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between text-xs text-slate-500 gap-2">
+      {/* DSBI Footer */}
+      <footer className="bg-white border-t border-[#dbe2ea] py-3.5 mt-8">
+        <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between text-xs text-[#64748b] gap-2">
           <div className="flex items-center space-x-2">
-            <span className="font-bold text-blue-900">ETSI Technical Officer Cockpit</span>
+            <span className="font-bold text-[#003764]">ETSI Technical Officer Cockpit (TOC)</span>
             <span>•</span>
             <span>European Telecommunications Standards Institute</span>
           </div>
-          <div>
-            <span>Directives & Procedures Compliant • TC / ISG / SDG Monitoring</span>
+          <div className="flex items-center space-x-2 text-[11px]">
+            <span>ETSI TWP Directives Compliant</span>
+            <span>•</span>
+            <span>Charter Aligned with DSBI</span>
           </div>
         </div>
       </footer>

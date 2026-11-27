@@ -127,8 +127,8 @@ export const ExternalRelationsView: React.FC<ExternalRelationsViewProps> = ({ kp
               />
               <Tooltip />
               <Legend wrapperStyle={{ fontSize: '11px', paddingTop: '10px' }} />
-              <Bar dataKey="lsIn" name="Incoming (LS IN)" fill="#8b5cf6" radius={[0, 4, 4, 0]} />
-              <Bar dataKey="lsOut" name="Outgoing (LS OUT)" fill="#00457C" radius={[0, 4, 4, 0]} />
+              <Bar dataKey="lsIn" name="Incoming (LS IN)" fill="#0284c7" radius={[0, 3, 3, 0]} />
+              <Bar dataKey="lsOut" name="Outgoing (LS OUT)" fill="#0066b2" radius={[0, 3, 3, 0]} />
             </BarChart>
           </ResponsiveContainer>
         </div>

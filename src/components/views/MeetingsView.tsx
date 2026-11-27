@@ -49,21 +49,21 @@ export const MeetingsView: React.FC<MeetingsViewProps> = ({ kpis }) => {
 
   // Chart data: Plenary vs Ad-hoc
   const plenaryPieData = [
-    { name: 'Plenary (PL)', value: meetings.plenaryCount, color: '#00457C' },
-    { name: 'Ad-hoc Sessions', value: meetings.adHocCount, color: '#00A3AD' }
+    { name: 'Plenary (PL)', value: meetings.plenaryCount, color: '#003764' },
+    { name: 'Ad-hoc Sessions', value: meetings.adHocCount, color: '#0284c7' }
   ];
 
   // Chart data: Location Format (F2F, Remote, Hybrid)
   const formatPieData = [
-    { name: 'Face to Face (F2F)', value: meetings.f2fCount, color: '#107C41' },
-    { name: 'Remote (Virtual)', value: meetings.remoteCount, color: '#0083CA' },
-    { name: 'Hybrid', value: meetings.hybridCount, color: '#F58220' }
+    { name: 'Face to Face (F2F)', value: meetings.f2fCount, color: '#16a34a' },
+    { name: 'Remote (Virtual)', value: meetings.remoteCount, color: '#0066b2' },
+    { name: 'Hybrid', value: meetings.hybridCount, color: '#d97706' }
   ];
 
   // Chart data: Body Level (WG vs TC)
   const bodyPieData = [
-    { name: 'Technical Committee (TC)', value: meetings.tcCount, color: '#4F46E5' },
-    { name: 'Working Group (WG)', value: meetings.wgCount, color: '#9333EA' }
+    { name: 'Technical Committee (TC)', value: meetings.tcCount, color: '#003764' },
+    { name: 'Working Group (WG)', value: meetings.wgCount, color: '#0284c7' }
   ];
 
   return (

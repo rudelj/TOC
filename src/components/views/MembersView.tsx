@@ -143,7 +143,7 @@ export const MembersView: React.FC<MembersViewProps> = ({ kpis }) => {
                   <XAxis dataKey="acronym" tick={{ fontSize: 11 }} />
                   <YAxis tick={{ fontSize: 11 }} />
                   <Tooltip />
-                  <Bar dataKey="contributionsCount" name="Contributions" fill="#00457C" radius={[4, 4, 0, 0]} />
+                  <Bar dataKey="contributionsCount" name="Contributions" fill="#0066b2" radius={[3, 3, 0, 0]} />
                 </BarChart>
               </ResponsiveContainer>
             </div>

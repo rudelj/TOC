@@ -267,8 +267,8 @@ export const WorkItemsView: React.FC<WorkItemsViewProps> = ({ kpis }) => {
               <YAxis tick={{ fontSize: 11 }} />
               <Tooltip />
               <Legend wrapperStyle={{ fontSize: '11px', paddingTop: '10px' }} />
-              <Bar dataKey="active" name="Active Work Items" fill="#00457C" radius={[4, 4, 0, 0]} />
-              <Bar dataKey="publications" name="Publications in Period" fill="#107C41" radius={[4, 4, 0, 0]} />
+              <Bar dataKey="active" name="Active Work Items" fill="#0066b2" radius={[3, 3, 0, 0]} />
+              <Bar dataKey="publications" name="Publications in Period" fill="#16a34a" radius={[3, 3, 0, 0]} />
             </BarChart>
           </ResponsiveContainer>
         </div>

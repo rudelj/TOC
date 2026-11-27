@@ -21,39 +21,39 @@ export const KpiCard: React.FC<KpiCardProps> = ({
   color = 'blue',
   badge
 }) => {
-  const colorMap = {
-    blue: 'bg-blue-50 text-blue-700 border-blue-200',
-    green: 'bg-emerald-50 text-emerald-700 border-emerald-200',
-    amber: 'bg-amber-50 text-amber-700 border-amber-200',
-    red: 'bg-rose-50 text-rose-700 border-rose-200',
-    purple: 'bg-purple-50 text-purple-700 border-purple-200',
-    slate: 'bg-slate-50 text-slate-700 border-slate-200'
+  const iconColorMap = {
+    blue: 'bg-[#e0f2fe] text-[#0066b2] border-[#bae6fd]',
+    green: 'bg-[#dcfce7] text-[#16a34a] border-[#bbf7d0]',
+    amber: 'bg-[#fef3c7] text-[#d97706] border-[#fde68a]',
+    red: 'bg-[#fee2e2] text-[#dc2626] border-[#fca5a5]',
+    purple: 'bg-[#f3e8ff] text-[#9333ea] border-[#e9d5ff]',
+    slate: 'bg-[#f1f5f9] text-[#475569] border-[#cbd5e1]'
   };
 
   const badgeStyles = {
-    success: 'bg-emerald-100 text-emerald-800',
-    warning: 'bg-amber-100 text-amber-800',
-    danger: 'bg-rose-100 text-rose-800',
-    info: 'bg-blue-100 text-blue-800'
+    success: 'bg-[#dcfce7] text-[#15803d]',
+    warning: 'bg-[#fef3c7] text-[#b45309]',
+    danger: 'bg-[#fee2e2] text-[#b91c1c]',
+    info: 'bg-[#e0f2fe] text-[#0369a1]'
   };
 
   return (
-    <div className="bg-white rounded-xl border border-slate-200 p-5 shadow-sm hover:shadow-md transition-shadow">
+    <div className="bg-white rounded-xl border border-[#dbe2ea] p-4 shadow-[0_1px_2px_rgba(0,0,0,0.04)] hover:shadow-md transition-shadow">
       <div className="flex items-start justify-between">
         <div className="space-y-1">
-          <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">{title}</p>
+          <p className="text-[10.5px] font-bold uppercase tracking-wider text-[#64748b]">{title}</p>
           <div className="flex items-baseline space-x-2">
-            <span className="text-2xl font-bold text-slate-900">{value}</span>
+            <span className="text-2xl font-extrabold text-[#003764] tracking-tight">{value}</span>
             {badge && (
-              <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${badgeStyles[badge.variant]}`}>
+              <span className={`text-[10px] px-1.5 py-0.5 rounded font-bold ${badgeStyles[badge.variant]}`}>
                 {badge.text}
               </span>
             )}
           </div>
-          {subtitle && <p className="text-xs text-slate-500">{subtitle}</p>}
+          {subtitle && <p className="text-[11px] text-[#64748b]">{subtitle}</p>}
         </div>
-        <div className={`p-2.5 rounded-lg border ${colorMap[color]}`}>
-          <Icon className="w-5 h-5" />
+        <div className={`p-2 rounded-lg border ${iconColorMap[color]}`}>
+          <Icon className="w-4 h-4" />
         </div>
       </div>
     </div>

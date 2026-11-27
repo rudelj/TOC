@@ -3,11 +3,9 @@ import { Committee, FilterState } from '../types';
 import { CompleteDashboardKPIs } from '../utils/kpiEngine';
 import {
   Calendar,
-  Layers,
   AlertTriangle,
   FileSpreadsheet,
-  Building2,
-  Users
+  Building2
 } from 'lucide-react';
 
 interface HeaderProps {
@@ -33,42 +31,48 @@ export const Header: React.FC<HeaderProps> = ({
     kpis.workItems.wiWithoutRapporteurCount;
 
   return (
-    <header className="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="py-4 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-          {/* Logo & Title */}
-          <div className="flex items-center space-x-3">
-            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-700 to-sky-600 flex items-center justify-center text-white font-extrabold shadow-md shadow-blue-500/20">
-              <span className="text-sm tracking-tight">ETSI</span>
-            </div>
+    <header className="bg-white border-b border-[#dbe2ea] sticky top-0 z-30 shadow-[0_1px_3px_rgba(0,0,0,0.04)]">
+      {/* DSBI Top Progress/Accent Line */}
+      <div className="h-[3px] w-full bg-gradient-to-r from-[#0072ce] to-[#38bdf8]"></div>
+
+      <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="py-2.5 flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+          {/* Brand Section matching DSBI */}
+          <div className="flex items-center space-x-3.5">
+            <img
+              src="/etsi_logo.png"
+              alt="ETSI Logo"
+              className="h-9 w-auto cursor-pointer hover:opacity-95 transition-opacity"
+            />
+            <div className="w-[1px] h-7 bg-[#dbe2ea]"></div>
             <div>
               <div className="flex items-center space-x-2">
-                <h1 className="text-xl font-bold text-slate-900 tracking-tight">
-                  Technical Officer Cockpit
+                <h1 className="text-lg font-bold text-[#003764] tracking-tight">
+                  Technical Officer Cockpit (TOC)
                 </h1>
-                <span className="bg-blue-100 text-blue-800 text-xs font-semibold px-2.5 py-0.5 rounded-full">
-                  TC / ISG / SDG Monitor
+                <span className="bg-[#e0f2fe] text-[#0066b2] text-[10px] font-bold px-2 py-0.5 rounded-full border border-[#bae6fd]">
+                  TC / ISG / SDG
                 </span>
               </div>
-              <p className="text-xs text-slate-500">
-                Governance, Contributions, Work Items, Meetings & Milestone Delays
+              <p className="text-[11px] text-[#64748b]">
+                Standardization Governance, Contributions, Work Items & Rapporteur Health
               </p>
             </div>
           </div>
 
           {/* Controls: Committee, Year, Month, Export */}
-          <div className="flex flex-wrap items-center gap-3">
+          <div className="flex flex-wrap items-center gap-2.5">
             {/* Committee Switcher */}
-            <div className="flex items-center space-x-1.5 bg-slate-100 rounded-lg p-1 border border-slate-200">
-              <Building2 className="w-4 h-4 text-slate-500 ml-2" />
+            <div className="flex items-center space-x-1.5 bg-[#f8fafc] rounded-md px-2 py-1 border border-[#dbe2ea] hover:border-[#0066b2] transition-colors">
+              <Building2 className="w-3.5 h-3.5 text-[#64748b]" />
               <select
-                className="bg-transparent text-sm font-medium text-slate-700 focus:outline-none pr-3 py-1 cursor-pointer"
+                className="bg-transparent text-xs font-semibold text-[#1f2937] focus:outline-none pr-2 py-0.5 cursor-pointer"
                 value={filter.committeeId}
                 onChange={(e) =>
                   onFilterChange({ ...filter, committeeId: e.target.value })
                 }
               >
-                <option value="ALL">All Technical Bodies (TC + ISG + SDG)</option>
+                <option value="ALL">All Technical Bodies (Consolidated)</option>
                 {committees.map((c) => (
                   <option key={c.id} value={c.id}>
                     {c.code} ({c.type}) - {c.leadTechnicalOfficer}
@@ -78,10 +82,10 @@ export const Header: React.FC<HeaderProps> = ({
             </div>
 
             {/* Year Selector */}
-            <div className="flex items-center space-x-1.5 bg-slate-100 rounded-lg p-1 border border-slate-200">
-              <Calendar className="w-4 h-4 text-slate-500 ml-2" />
+            <div className="flex items-center space-x-1.5 bg-[#f8fafc] rounded-md px-2 py-1 border border-[#dbe2ea] hover:border-[#0066b2] transition-colors">
+              <Calendar className="w-3.5 h-3.5 text-[#64748b]" />
               <select
-                className="bg-transparent text-sm font-medium text-slate-700 focus:outline-none pr-2 py-1 cursor-pointer"
+                className="bg-transparent text-xs font-semibold text-[#1f2937] focus:outline-none pr-1 py-0.5 cursor-pointer"
                 value={currentYear}
                 onChange={(e) =>
                   onFilterChange({ ...filter, year: parseInt(e.target.value, 10) })
@@ -94,9 +98,9 @@ export const Header: React.FC<HeaderProps> = ({
             </div>
 
             {/* Month Selector */}
-            <div className="flex items-center space-x-1.5 bg-slate-100 rounded-lg p-1 border border-slate-200">
+            <div className="flex items-center space-x-1.5 bg-[#f8fafc] rounded-md px-2 py-1 border border-[#dbe2ea] hover:border-[#0066b2] transition-colors">
               <select
-                className="bg-transparent text-sm font-medium text-slate-700 focus:outline-none px-2 py-1 cursor-pointer"
+                className="bg-transparent text-xs font-semibold text-[#1f2937] focus:outline-none px-1 py-0.5 cursor-pointer"
                 value={currentMonth}
                 onChange={(e) => {
                   const m = parseInt(e.target.value, 10);
@@ -124,13 +128,13 @@ export const Header: React.FC<HeaderProps> = ({
             </div>
 
             {/* View Mode Toggle Pill */}
-            <div className="hidden sm:flex items-center bg-slate-100 rounded-lg p-1 border border-slate-200 text-xs font-medium">
+            <div className="hidden sm:flex items-center bg-[#f1f5f9] rounded-md p-0.5 border border-[#dbe2ea] text-xs font-semibold">
               <button
                 onClick={() => onFilterChange({ ...filter, viewMode: 'yearly', month: 0 })}
-                className={`px-3 py-1 rounded-md transition-all ${
+                className={`px-2.5 py-1 rounded transition-all text-[11px] ${
                   filter.viewMode === 'yearly' && filter.month === 0
-                    ? 'bg-white text-blue-700 font-semibold shadow-sm'
-                    : 'text-slate-600 hover:text-slate-900'
+                    ? 'bg-white text-[#0066b2] font-bold shadow-sm'
+                    : 'text-[#64748b] hover:text-[#1f2937]'
                 }`}
               >
                 Yearly
@@ -143,13 +147,13 @@ export const Header: React.FC<HeaderProps> = ({
                     month: filter.month === 0 ? 1 : filter.month
                   })
                 }
-                className={`px-3 py-1 rounded-md transition-all ${
+                className={`px-2.5 py-1 rounded transition-all text-[11px] ${
                   filter.viewMode === 'monthly' && filter.month > 0
-                    ? 'bg-white text-blue-700 font-semibold shadow-sm'
-                    : 'text-slate-600 hover:text-slate-900'
+                    ? 'bg-white text-[#0066b2] font-bold shadow-sm'
+                    : 'text-[#64748b] hover:text-[#1f2937]'
                 }`}
               >
-                Monthly Focus
+                Monthly
               </button>
             </div>
 
@@ -157,17 +161,17 @@ export const Header: React.FC<HeaderProps> = ({
             {urgentAlertsCount > 0 && (
               <div
                 title={`${kpis.officials.urgentCandidatureNeededCount} candidature alerts, ${kpis.workItems.wiWithoutRapporteurCount} WIs without rapporteur`}
-                className="flex items-center space-x-1.5 bg-rose-50 text-rose-700 border border-rose-200 px-2.5 py-1 rounded-lg text-xs font-semibold animate-pulse"
+                className="flex items-center space-x-1.5 bg-[#fee2e2] text-[#dc2626] border border-[#fca5a5] px-2 py-1 rounded-md text-[11px] font-bold"
               >
                 <AlertTriangle className="w-3.5 h-3.5" />
                 <span>{urgentAlertsCount} Action Required</span>
               </div>
             )}
 
-            {/* Export Report Button */}
+            {/* Export Report Button (DSBI button style) */}
             <button
               onClick={onExportReport}
-              className="flex items-center space-x-1.5 bg-blue-700 hover:bg-blue-800 text-white px-3 py-1.5 rounded-lg text-xs font-medium shadow-sm transition-colors"
+              className="flex items-center space-x-1.5 bg-[#0066b2] hover:bg-[#005a9c] text-white px-3 py-1.5 rounded-md text-xs font-semibold shadow-sm transition-colors"
             >
               <FileSpreadsheet className="w-3.5 h-3.5" />
               <span>Export Dossier</span>

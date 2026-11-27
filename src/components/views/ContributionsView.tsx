@@ -38,12 +38,12 @@ export const ContributionsView: React.FC<ContributionsViewProps> = ({ kpis }) =>
   const { contributions } = kpis;
 
   const statusColors: Record<ContributionStatus, string> = {
-    Approved: '#107C41',
-    Noted: '#0083CA',
-    Revised: '#F58220',
-    Withdrawn: '#888888',
-    Postponed: '#D97706',
-    Rejected: '#D9381E'
+    Approved: '#16a34a',
+    Noted: '#0066b2',
+    Revised: '#d97706',
+    Withdrawn: '#64748b',
+    Postponed: '#0284c7',
+    Rejected: '#dc2626'
   };
 
   const statusPieData = Object.entries(contributions.byStatus).map(([status, count]) => ({
@@ -206,7 +206,7 @@ export const ContributionsView: React.FC<ContributionsViewProps> = ({ kpis }) =>
                   width={110}
                 />
                 <Tooltip />
-                <Bar dataKey="count" name="Count" fill="#00457C" radius={[0, 4, 4, 0]} />
+                <Bar dataKey="count" name="Count" fill="#0066b2" radius={[0, 4, 4, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </div>
