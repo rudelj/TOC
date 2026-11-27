@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { CompleteDashboardKPIs } from '../../utils/kpiEngine';
-import { FilterState, Official } from '../../types';
+import { FilterState, Official, Committee } from '../../types';
 import { KpiCard } from '../common/KpiCard';
 import {
   UserCheck,
@@ -18,9 +18,10 @@ import {
 interface OfficialsViewProps {
   kpis: CompleteDashboardKPIs;
   filter: FilterState;
+  committees?: Committee[];
 }
 
-export const OfficialsView: React.FC<OfficialsViewProps> = ({ kpis }) => {
+export const OfficialsView: React.FC<OfficialsViewProps> = ({ kpis, committees }) => {
   const { officials } = kpis;
 
   const warningCount = officials.alerts.filter((a) => a.alertLevel === 'warning').length;
@@ -39,6 +40,9 @@ export const OfficialsView: React.FC<OfficialsViewProps> = ({ kpis }) => {
     const roleLabel = official.role.replace('_', ' ');
     const committeeMailingList = `${official.committeeId.toLowerCase()}_membership@list.etsi.org`;
     const subject = `[ETSI ${committeeName}] CALL FOR CANDIDATURES: Election of ${roleLabel}`;
+
+    const commObj = committees?.find((c) => c.id === official.committeeId || c.code === committeeName || c.name === committeeName);
+    const toName = commObj?.leadTechnicalOfficer || 'ETSI Technical Officer';
 
     const body = `Dear ${committeeName} Members,
 
@@ -59,10 +63,11 @@ ELECTION DETAILS & NOMINATION REQUIREMENTS:
   2. A brief Curriculum Vitae (CV) and candidate motivation statement.
 - Deadline for nominations: At least 30 days prior to the forthcoming Plenary meeting.
 
-Please submit all candidature packages directly to the ETSI Technical Officer (${official.committeeId.toLowerCase()}@etsi.org) with copy to the ETSI Secretariat.
+Please submit all candidature packages directly to the ETSI Technical Officer, ${toName} (${official.committeeId.toLowerCase()}@etsi.org), with copy to the ETSI Secretariat.
 
 Best regards,
 
+${toName}
 ETSI Technical Officer
 European Telecommunications Standards Institute (ETSI)
 06921 Sophia Antipolis CEDEX, France
@@ -164,6 +169,8 @@ European Telecommunications Standards Institute (ETSI)
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
           {officials.alerts.map((itemAlert) => {
             const { official, alertLevel, daysRemaining, recommendation, committeeName } = itemAlert;
+            const commObj = committees?.find((c) => c.id === official.committeeId || c.code === committeeName || c.name === committeeName);
+            const toName = commObj?.leadTechnicalOfficer;
 
             const cardBorder =
               alertLevel === 'expired'
@@ -209,6 +216,12 @@ European Telecommunications Standards Institute (ETSI)
                   </div>
 
                   <div className="mt-3 pt-3 border-t border-slate-200/60 space-y-1 text-xs">
+                    {toName && (
+                      <div className="flex items-center justify-between text-slate-600">
+                        <span>Lead TO (ETSI):</span>
+                        <span className="font-semibold text-blue-700">{toName}</span>
+                      </div>
+                    )}
                     <div className="flex items-center justify-between text-slate-600">
                       <span>Term Start:</span>
                       <span className="font-medium text-slate-800">{official.termStartDate}</span>

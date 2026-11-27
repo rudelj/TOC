@@ -70,10 +70,18 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
               <span>{periodLabel}</span>
             </div>
             <h2 className="text-xl font-bold mt-1 tracking-tight text-white">{committeeTitle}</h2>
-            {selectedCommitteeObj && (
+            {selectedCommitteeObj ? (
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs text-[#e0f2fe]/90 mt-2">
+                <span>{selectedCommitteeObj.description}</span>
+                <span className="hidden sm:inline text-white/40">•</span>
+                <span className="inline-flex items-center space-x-1.5 bg-white/20 backdrop-blur-xs px-2.5 py-0.5 rounded-full text-white font-medium border border-white/20 shadow-xs">
+                  <UserCheck className="w-3.5 h-3.5 text-[#38bdf8]" />
+                  <span>Lead Technical Officer: <strong className="text-white font-bold">{selectedCommitteeObj.leadTechnicalOfficer}</strong></span>
+                </span>
+              </div>
+            ) : (
               <p className="text-xs text-[#e0f2fe]/90 mt-1 max-w-3xl">
-                {selectedCommitteeObj.description} • Lead TO:{' '}
-                <span className="font-semibold text-white">{selectedCommitteeObj.leadTechnicalOfficer}</span>
+                Consolidated governance overview of all active ETSI Technical Bodies and Working Groups supervised by the ETSI Secretariat.
               </p>
             )}
           </div>

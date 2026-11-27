@@ -229,7 +229,7 @@ export function App() {
 
         {activeTab === 'workItems' && <WorkItemsView kpis={kpis} filter={filter} />}
 
-        {activeTab === 'officials' && <OfficialsView kpis={kpis} filter={filter} />}
+        {activeTab === 'officials' && <OfficialsView kpis={kpis} filter={filter} committees={committees} />}
 
         {activeTab === 'externalRelations' && (
           <ExternalRelationsView kpis={kpis} filter={filter} />

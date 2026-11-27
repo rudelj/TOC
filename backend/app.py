@@ -74,9 +74,56 @@ def health_check():
 
 @app.get("/api/committees")
 def get_committees():
-    """Retrieve all active ETSI Technical Bodies from DSDB.dbo.TAB_TB"""
+    """Retrieve all active ETSI Technical Bodies from DSDB.dbo.TAB_TB with genuine Technical Officers"""
     try:
         with get_db_cursor("DSDB") as cursor:
+            # 1. Fetch Technical Officers and ETSI Secretariat support coordinators from TB_ACTIVE_OFFICIAL
+            sql_to = """
+            SELECT 
+                o.TB_ID,
+                ISNULL(parent.TB_ID, t.TB_ID) as PARENT_TB_ID,
+                o.FIRSTNAME,
+                o.LASTNAME,
+                o.PERS_ROLE_CODE,
+                p.Email,
+                p.ORGA_SHORT
+            FROM dbo.TB_ACTIVE_OFFICIAL o
+            JOIN dbo.TAB_TB t ON o.TB_ID = t.TB_ID
+            LEFT JOIN dbo.TAB_TB parent ON t.PARENT_TB_ID = parent.TB_ID AND parent.TB_ID > 0
+            LEFT JOIN dbo.Person_View p ON o.PERSON_ID = p.Person_ID
+            WHERE o.PERS_ROLE_CODE = 'TECHN_OFFICE' 
+               OR p.ORGA_SHORT = 'ETSI' 
+               OR p.Email LIKE '%@etsi.org'
+            ORDER BY CASE WHEN o.PERS_ROLE_CODE = 'TECHN_OFFICE' THEN 1 ELSE 2 END,
+                     CASE WHEN t.PARENT_TB_ID IS NULL OR t.PARENT_TB_ID = 0 THEN 1 ELSE 2 END
+            """
+            cursor.execute(sql_to)
+            to_rows = cursor.fetchall()
+
+            direct_to = {}
+            parent_to = {}
+            direct_staff = {}
+            parent_staff = {}
+
+            for r in to_rows:
+                tb_id = r[0]
+                parent_id = r[1]
+                name = f"{r[2]} {r[3]}".strip()
+                role = r[4]
+                is_direct = (tb_id == parent_id)
+
+                if role == 'TECHN_OFFICE':
+                    if is_direct and tb_id not in direct_to:
+                        direct_to[tb_id] = name
+                    elif not is_direct and parent_id not in parent_to:
+                        parent_to[parent_id] = name
+                elif r[6] == 'ETSI' or (r[5] and '@etsi.org' in r[5]):
+                    if is_direct and tb_id not in direct_staff:
+                        direct_staff[tb_id] = name
+                    elif not is_direct and parent_id not in parent_staff:
+                        parent_staff[parent_id] = name
+
+            # 2. Fetch active Technical Bodies
             sql = """
             SELECT 
                 TB_ID,
@@ -94,16 +141,20 @@ def get_committees():
 
             committees = []
             for r in rows:
+                tb_id = r[0]
                 comm_type = r[3].strip() if r[3] else 'TC'
                 code = r[1].strip() if r[1] else r[2].strip()
+
+                lead_to = direct_to.get(tb_id) or parent_to.get(tb_id) or direct_staff.get(tb_id) or parent_staff.get(tb_id) or "ETSI Secretariat"
+
                 committees.append({
                     "id": f"{comm_type}_{code}".replace(" ", "_"),
                     "code": f"{comm_type} {code}" if not code.startswith(comm_type) else code,
                     "name": r[4].strip() if r[4] else code,
                     "type": comm_type,
                     "description": r[4].strip() if r[4] else "",
-                    "leadTechnicalOfficer": "ETSI Secretariat",
-                    "tbId": r[0]
+                    "leadTechnicalOfficer": lead_to,
+                    "tbId": tb_id
                 })
             return committees
     except Exception as e:
