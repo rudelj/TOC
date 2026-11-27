@@ -9,6 +9,7 @@ import {
   Layers,
   ChevronDown
 } from 'lucide-react';
+import { SearchableCommitteeSelect } from './common/SearchableCommitteeSelect';
 
 interface HeaderProps {
   committees: Committee[];
@@ -98,68 +99,13 @@ export const Header: React.FC<HeaderProps> = ({
 
           {/* Controls: Committee, Year, Month, Export */}
           <div className="flex flex-wrap items-center gap-2">
-            {/* Committee Switcher */}
-            <div className="flex items-center space-x-1.5 bg-[#f8fafc] rounded-md px-2 py-1 border border-[#dbe2ea] hover:border-[#0066b2] transition-colors">
-              <Building2 className="w-3.5 h-3.5 text-[#64748b]" />
-              <select
-                className="bg-transparent text-xs font-semibold text-[#1f2937] focus:outline-none pr-1 py-0.5 cursor-pointer max-w-[210px] truncate"
-                value={filter.committeeId}
-                onChange={(e) =>
-                  onFilterChange({ ...filter, committeeId: e.target.value })
-                }
-              >
-                <option value="ALL">
-                  {currentCategory === 'ALL'
-                    ? `All Technical Bodies (${committees.length} Consolidated)`
-                    : currentCategory === 'TC'
-                    ? `All Technical Committees (${tcs.length} Consolidated)`
-                    : currentCategory === 'ISG'
-                    ? `All Industry Spec Groups (${isgs.length} Consolidated)`
-                    : currentCategory === 'SDG'
-                    ? `All Software Dev Groups (${sdgs.length} Consolidated)`
-                    : `All Special Committees & TBs (${others.length} Consolidated)`}
-                </option>
-
-                {currentCategory === 'ALL' ? (
-                  <>
-                    <optgroup label={`Technical Committees (TC - ${tcs.length})`}>
-                      {tcs.map((c) => (
-                        <option key={c.id} value={c.id}>
-                          {c.code} - {c.leadTechnicalOfficer}
-                        </option>
-                      ))}
-                    </optgroup>
-                    <optgroup label={`Industry Specification Groups (ISG - ${isgs.length})`}>
-                      {isgs.map((c) => (
-                        <option key={c.id} value={c.id}>
-                          {c.code} - {c.leadTechnicalOfficer}
-                        </option>
-                      ))}
-                    </optgroup>
-                    <optgroup label={`Software Development Groups (SDG - ${sdgs.length})`}>
-                      {sdgs.map((c) => (
-                        <option key={c.id} value={c.id}>
-                          {c.code} - {c.leadTechnicalOfficer}
-                        </option>
-                      ))}
-                    </optgroup>
-                    <optgroup label={`Special Committees & Other TBs (${others.length})`}>
-                      {others.map((c) => (
-                        <option key={c.id} value={c.id}>
-                          {c.code} ({c.type}) - {c.leadTechnicalOfficer}
-                        </option>
-                      ))}
-                    </optgroup>
-                  </>
-                ) : (
-                  visibleCommittees.map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {c.code} ({c.type}) - {c.leadTechnicalOfficer}
-                    </option>
-                  ))
-                )}
-              </select>
-            </div>
+            {/* Searchable Committee Switcher with typeahead / initials search */}
+            <SearchableCommitteeSelect
+              committees={committees}
+              selectedId={filter.committeeId}
+              groupCategory={currentCategory}
+              onSelect={(committeeId) => onFilterChange({ ...filter, committeeId })}
+            />
 
             {/* Year Selector */}
             <div className="flex items-center space-x-1.5 bg-[#f8fafc] rounded-md px-2 py-1 border border-[#dbe2ea] hover:border-[#0066b2] transition-colors">

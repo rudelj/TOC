@@ -30,13 +30,18 @@ export function App() {
   const [officials] = useState(OFFICIALS);
   const [liaisons] = useState(LIAISONS);
 
+  // Default to current year and current month
+  const currentDate = new Date();
+  const currentYear = currentDate.getFullYear();
+  const currentMonth = currentDate.getMonth() + 1;
+
   // Filter state
   const [filter, setFilter] = useState<FilterState>({
     groupCategory: 'ALL',
     committeeId: 'ALL',
-    year: 2025,
-    month: 0, // 0 = all year
-    viewMode: 'yearly'
+    year: currentYear,
+    month: currentMonth,
+    viewMode: 'monthly'
   });
 
   // Active navigation tab
