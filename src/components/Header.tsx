@@ -96,7 +96,7 @@ export const Header: React.FC<HeaderProps> = ({
                 </span>
                 {isLiveDb ? (
                   <span
-                    title="Direct live connection to ETSI SQL Server (etsibase - DSDB & WPMDB)"
+                    title="Direct live connection to ETSI SQL Server (etsibase - NGPPDB, DSDB & WPMDB)"
                     className="inline-flex items-center space-x-1 bg-emerald-50 text-emerald-700 text-[10px] font-bold px-2 py-0.5 rounded-full border border-emerald-200 shadow-xs"
                   >
                     <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>

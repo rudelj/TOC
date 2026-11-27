@@ -74,6 +74,12 @@ export function App() {
           if (liveBundle.liaisons && liveBundle.liaisons.length > 0) {
             setLiaisons(liveBundle.liaisons);
           }
+          if (liveBundle.contributions && liveBundle.contributions.length > 0) {
+            setContributions(liveBundle.contributions);
+          }
+          if (liveBundle.members && liveBundle.members.length > 0) {
+            setMembers(liveBundle.members);
+          }
           setIsLiveDb(true);
         }
       } catch (err) {

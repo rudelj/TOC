@@ -413,6 +413,186 @@ def get_liaisons(committee_id: Optional[str] = None, year: int = 2026, limit: in
         logger.error(f"Failed to fetch liaisons: {e}")
         return []
 
+@app.get("/api/contributions")
+def get_contributions(committee_id: Optional[str] = None, year: int = 2026, limit: int = 1500):
+    """Retrieve real contributions from NGPPDB.dbo.ViewContribution joined with DSDB"""
+    try:
+        c_filter = str(committee_id) if committee_id and not hasattr(committee_id, 'default') else None
+        if c_filter == 'None':
+            c_filter = None
+
+        with get_db_cursor("NGPPDB") as cursor:
+            sql = f"""
+            SELECT TOP ({limit})
+                c.pk_Contribution,
+                c.uid,
+                c.title,
+                c.Enum_ContributionType,
+                c.Enum_ContributionStatus,
+                c.dateAvailable,
+                c.CurrentStatusDate,
+                c.ContributionSource,
+                c.Meeting,
+                ISNULL(parent.TB_KEY1, t.TB_KEY1) as TB_KEY,
+                ISNULL(parent.TB_TYPE, t.TB_TYPE) as TB_TYPE,
+                c.Commitee
+            FROM dbo.ViewContribution c
+            LEFT JOIN DSDB.dbo.TAB_TB t ON c.fk_Commitee = t.TB_ID
+            LEFT JOIN DSDB.dbo.TAB_TB parent ON t.PARENT_TB_ID = parent.TB_ID AND parent.TB_ID > 0
+            WHERE (YEAR(c.dateAvailable) = {year} OR YEAR(c.CurrentStatusDate) = {year})
+            ORDER BY ISNULL(c.dateAvailable, c.CurrentStatusDate) DESC
+            """
+            cursor.execute(sql)
+            rows = cursor.fetchall()
+
+            contributions = []
+            for r in rows:
+                tb_key = r[9].strip() if r[9] else (r[11].strip() if r[11] else '')
+                tb_type = r[10].strip() if r[10] else 'TC'
+                c_id = f"{tb_type}_{tb_key}".replace(" ", "_")
+
+                if c_filter and c_filter != 'ALL' and c_id != c_filter:
+                    continue
+
+                source_name = (r[7] or 'ETSI Member').strip()
+                member_id = f"mem_{source_name.split(',')[0].strip().replace(' ', '_')}"
+
+                date_val = r[5] or r[6]
+                date_str = serialize_row(date_val) or f"{year}-01-01"
+
+                contributions.append({
+                    "id": f"contrib_{r[0]}",
+                    "code": str(r[1] or f"TDoc-{r[0]}").strip(),
+                    "committeeId": c_id,
+                    "meetingId": str(r[8] or '').strip(),
+                    "date": date_str,
+                    "memberId": member_id,
+                    "memberName": source_name,
+                    "title": str(r[2] or 'Contribution Document').strip(),
+                    "status": str(r[4] or 'Available').strip(),
+                    "type": str(r[3] or 'Other').strip(),
+                    "meetingName": str(r[8] or '').strip()
+                })
+            return contributions
+    except Exception as e:
+        logger.error(f"Failed to fetch contributions: {e}")
+        return []
+
+@app.get("/api/members")
+def get_members(committee_id: Optional[str] = None, limit: int = 1000):
+    """Retrieve real ETSI participating members from DSDB and NGPPDB"""
+    try:
+        c_filter = str(committee_id) if committee_id and not hasattr(committee_id, 'default') else None
+        if c_filter == 'None':
+            c_filter = None
+
+        members = []
+        seen_keys = set()
+
+        # 1. First fetch active members from DSDB.dbo.ABC_TB_MEMBER + ORGANISATION
+        try:
+            with get_db_cursor("DSDB") as cursor:
+                sql = f"""
+                SELECT DISTINCT TOP ({limit})
+                    o.ORGA_ID,
+                    ISNULL(o.ORGA_SHORT, o.ORGA_NAME) as Acronym,
+                    o.ORGA_NAME,
+                    ISNULL(o.CTY_CODE, 'FR') as Country,
+                    ISNULL(parent.TB_KEY1, t.TB_KEY1) as TB_KEY,
+                    ISNULL(parent.TB_TYPE, t.TB_TYPE) as TB_TYPE,
+                    ISNULL(o.MEMBER_START_DATE, m.START_DATE) as JoinedDate,
+                    o.MEMBER_END_DATE as LeftDate
+                FROM DSDB.dbo.ABC_TB_MEMBER m
+                INNER JOIN DSDB.dbo.Person_View p ON m.PERSON_ID = p.Person_ID
+                INNER JOIN DSDB.dbo.ORGANISATION o ON p.ORGA_ID = o.ORGA_ID
+                LEFT JOIN DSDB.dbo.TAB_TB t ON m.TB_ID = t.TB_ID
+                LEFT JOIN DSDB.dbo.TAB_TB parent ON t.PARENT_TB_ID = parent.TB_ID AND parent.TB_ID > 0
+                WHERE t.TBS_CODE = 'ACTIVE'
+                ORDER BY JoinedDate DESC
+                """
+                cursor.execute(sql)
+                for r in cursor.fetchall():
+                    tb_key = r[4].strip() if r[4] else ''
+                    tb_type = r[5].strip() if r[5] else 'TC'
+                    c_id = f"{tb_type}_{tb_key}".replace(" ", "_")
+
+                    if c_filter and c_filter != 'ALL' and c_id != c_filter:
+                        continue
+
+                    orga_id = r[0]
+                    acronym = r[1].strip() if r[1] else 'Member'
+                    dedup_key = f"{c_id}_{acronym}"
+                    if dedup_key in seen_keys:
+                        continue
+                    seen_keys.add(dedup_key)
+
+                    joined_str = serialize_row(r[6]) or "2020-01-01"
+                    left_str = serialize_row(r[7])
+
+                    members.append({
+                        "id": f"mem_{orga_id}_{acronym.replace(' ', '_')}",
+                        "name": r[2].strip() if r[2] else acronym,
+                        "acronym": acronym,
+                        "country": r[3].strip() if r[3] else "FR",
+                        "committeeId": c_id,
+                        "joinedDate": joined_str,
+                        "leftDate": left_str,
+                        "status": "left" if left_str else "active"
+                    })
+        except Exception as e_dsdb:
+            logger.warning(f"DSDB members fetch issue: {e_dsdb}")
+
+        # 2. Also ensure active contributing companies in NGPPDB are represented as members
+        try:
+            with get_db_cursor("NGPPDB") as cursor:
+                sql2 = f"""
+                SELECT DISTINCT TOP 500
+                    c.ContributionSource,
+                    ISNULL(parent.TB_KEY1, t.TB_KEY1) as TB_KEY,
+                    ISNULL(parent.TB_TYPE, t.TB_TYPE) as TB_TYPE,
+                    MIN(c.dateAvailable) as FirstContrib
+                FROM dbo.ViewContribution c
+                LEFT JOIN DSDB.dbo.TAB_TB t ON c.fk_Commitee = t.TB_ID
+                LEFT JOIN DSDB.dbo.TAB_TB parent ON t.PARENT_TB_ID = parent.TB_ID AND parent.TB_ID > 0
+                WHERE c.ContributionSource IS NOT NULL AND LEN(c.ContributionSource) > 1
+                GROUP BY c.ContributionSource, parent.TB_KEY1, t.TB_KEY1, parent.TB_TYPE, t.TB_TYPE
+                """
+                cursor.execute(sql2)
+                for r in cursor.fetchall():
+                    tb_key = r[1].strip() if r[1] else ''
+                    tb_type = r[2].strip() if r[2] else 'TC'
+                    c_id = f"{tb_type}_{tb_key}".replace(" ", "_")
+
+                    if c_filter and c_filter != 'ALL' and c_id != c_filter:
+                        continue
+
+                    raw_sources = str(r[0] or '').split(',')
+                    for s in raw_sources:
+                        src = s.strip()
+                        if not src or src.lower() in ('none', 'null', 'etsi'):
+                            continue
+                        dedup_key = f"{c_id}_{src}"
+                        if dedup_key in seen_keys:
+                            continue
+                        seen_keys.add(dedup_key)
+
+                        members.append({
+                            "id": f"mem_ngpp_{src.replace(' ', '_')}",
+                            "name": src,
+                            "acronym": src.split(' ')[0],
+                            "country": "EU",
+                            "committeeId": c_id,
+                            "joinedDate": serialize_row(r[3]) or "2024-01-01",
+                            "status": "active"
+                        })
+        except Exception as e_ngpp:
+            logger.warning(f"NGPPDB contributors fetch issue: {e_ngpp}")
+
+        return members
+    except Exception as e:
+        logger.error(f"Failed to fetch members: {e}")
+        return []
+
 @app.get("/api/data")
 def get_live_bundle(year: int = 2026):
     """Unified endpoint returning live data bundle straight from SQL Server etsibase"""
@@ -423,6 +603,8 @@ def get_live_bundle(year: int = 2026):
         work_items = get_work_items(limit=500)
         meetings = get_meetings(year=y, limit=500)
         liaisons = get_liaisons(year=y, limit=1000)
+        contributions = get_contributions(year=y, limit=1500)
+        members = get_members(limit=1000)
 
         return {
             "source": "etsibase (Live SQL Server)",
@@ -433,7 +615,9 @@ def get_live_bundle(year: int = 2026):
             "officials": officials,
             "workItems": work_items,
             "meetings": meetings,
-            "liaisons": liaisons
+            "liaisons": liaisons,
+            "contributions": contributions,
+            "members": members
         }
     except Exception as e:
         logger.error(f"Failed to fetch live bundle: {e}")

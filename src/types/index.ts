@@ -41,8 +41,8 @@ export interface Member {
   status: 'active' | 'joined' | 'left';
 }
 
-export type ContributionStatus = 'Approved' | 'Noted' | 'Revised' | 'Withdrawn' | 'Postponed' | 'Rejected';
-export type ContributionType = 'nWI' | 'draft_WI' | 'discussion' | 'LS' | 'other';
+export type ContributionStatus = string;
+export type ContributionType = string;
 
 export interface Contribution {
   id: string;
@@ -55,6 +55,7 @@ export interface Contribution {
   title: string;
   status: ContributionStatus;
   type: ContributionType;
+  meetingName?: string;
 }
 
 export type DeliverableType = 'TR' | 'TS' | 'GR' | 'GS' | 'EN' | 'EG';
