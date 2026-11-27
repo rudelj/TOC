@@ -423,12 +423,12 @@ export function computeDashboardKPIs(
     }
   });
 
-  // Calculate milestone average delay
+  // Calculate milestone average delay safely
   const allDelays: number[] = [];
   activeWIsInPeriod.forEach((wi) => {
-    wi.milestones.forEach((m) => {
-      if (m.achievedDate) {
-        allDelays.push(m.delayDays);
+    (wi.milestones || []).forEach((m) => {
+      if (m && m.achievedDate) {
+        allDelays.push(m.delayDays || 0);
       }
     });
   });
@@ -445,12 +445,13 @@ export function computeDashboardKPIs(
   const rapporteurMap: Record<string, RapporteurWorkload> = {};
   activeWIsInPeriod.forEach((wi) => {
     if (wi.rapporteur && wi.rapporteur.name) {
-      const key = `${wi.rapporteur.name} (${wi.rapporteur.organization})`;
+      const org = wi.rapporteur.organization || 'ETSI Member';
+      const key = `${wi.rapporteur.name} (${org})`;
       if (!rapporteurMap[key]) {
         rapporteurMap[key] = {
           name: wi.rapporteur.name,
-          organization: wi.rapporteur.organization,
-          email: wi.rapporteur.email,
+          organization: org,
+          email: wi.rapporteur.email || '',
           activeWIsCount: 0,
           workItems: [],
           isOverloaded: false

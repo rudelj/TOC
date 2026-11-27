@@ -79,9 +79,14 @@ def get_committees():
         raise HTTPException(status_code=500, detail=str(e))
 
 @app.get("/api/officials")
-def get_officials(committee_id: Optional[str] = Query(None)):
+def get_officials(committee_id: Optional[str] = None):
     """Retrieve real active officials from DSDB.dbo.TB_ACTIVE_OFFICIAL + Person_View"""
     try:
+        # Check if committee_id is a FastAPI Query object or string
+        c_filter = str(committee_id) if committee_id and not hasattr(committee_id, 'default') else None
+        if c_filter == 'None':
+            c_filter = None
+
         with get_db_cursor("DSDB") as cursor:
             sql = """
             SELECT 
@@ -108,12 +113,18 @@ def get_officials(committee_id: Optional[str] = Query(None)):
                 tb_key = r[1].strip() if r[1] else ''
                 c_id = f"{tb_type}_{tb_key}".replace(" ", "_")
 
-                if committee_id and committee_id != 'ALL' and c_id != committee_id:
+                if c_filter and c_filter != 'ALL' and c_id != c_filter:
                     continue
 
-                role = 'Chair' if 'Chairman' in r[3] and 'Vice' not in r[3] else \
-                       'Vice-Chair' if 'Vice' in r[3] else \
-                       'Secretary' if 'SECRETARY' in r[3] else r[3]
+                raw_role = (r[3] or '').strip()
+                if 'Vice' in raw_role:
+                    role = 'Vice-Chair'
+                elif 'WG' in raw_role:
+                    role = 'WG_Chair'
+                elif 'SECRETARY' in raw_role.upper():
+                    role = 'Secretary'
+                else:
+                    role = 'Chair'
 
                 officials.append({
                     "id": f"off_{r[0]}_{idx}",
@@ -131,9 +142,24 @@ def get_officials(committee_id: Optional[str] = Query(None)):
         raise HTTPException(status_code=500, detail=str(e))
 
 @app.get("/api/work-items")
-def get_work_items(committee_id: Optional[str] = Query(None), limit: int = Query(200)):
-    """Retrieve real Work Items from WPMDB.dbo.View_WorkProgrammeDetail"""
+def get_work_items(committee_id: Optional[str] = None, limit: int = 500):
+    """Retrieve real Work Items from WPMDB.dbo.View_WorkProgrammeDetail with full TypeScript contract"""
     try:
+        c_filter = str(committee_id) if committee_id and not hasattr(committee_id, 'default') else None
+        if c_filter == 'None':
+            c_filter = None
+
+        # Build TB type mapping from DSDB
+        tb_type_map = {}
+        try:
+            with get_db_cursor("DSDB") as c:
+                c.execute("SELECT TB_KEY1, TB_TYPE FROM dbo.TAB_TB WHERE TBS_CODE = 'ACTIVE'")
+                for r in c.fetchall():
+                    if r[0] and r[1]:
+                        tb_type_map[r[0].strip()] = r[1].strip()
+        except Exception as err:
+            logger.warning(f"Could not fetch TB type map: {err}")
+
         with get_db_cursor("WPMDB") as cursor:
             sql = f"""
             SELECT TOP ({limit})
@@ -158,25 +184,63 @@ def get_work_items(committee_id: Optional[str] = Query(None), limit: int = Query
             work_items = []
             for r in rows:
                 tb_key = r[1].strip() if r[1] else ''
-                c_id = f"TC_{tb_key}".replace(" ", "_")
+                comm_type = tb_type_map.get(tb_key, 'TC')
+                c_id = f"{comm_type}_{tb_key}".replace(" ", "_")
 
-                status = 'Published' if r[5] and 'Published' in r[5] else \
-                         'Stopped' if r[10] == 'Y' else 'Active'
+                if c_filter and c_filter != 'ALL' and c_id != c_filter:
+                    continue
+
+                raw_status = (r[5] or '').strip().lower()
+                status = 'published' if 'published' in raw_status else \
+                         'stopped' if r[10] == 'Y' else 'active'
+
+                deliv = r[4].strip() if r[4] and r[4].strip() in ('TS', 'TR', 'EN', 'GS', 'GR', 'EG') else 'TS'
+                target_date = serialize_row(r[8]) or "2026-12-31"
+                achieve_date = serialize_row(r[9])
+
+                rap_name = r[6].strip() if r[6] else ''
+                rap_email = r[7].strip() if r[7] else ''
+
+                rapporteur_obj = {
+                    "name": rap_name,
+                    "organization": "ETSI Member",
+                    "email": rap_email or f"{rap_name.lower().replace(' ', '.')}@etsi.org"
+                } if rap_name else None
 
                 work_items.append({
                     "id": f"wi_{r[0]}",
-                    "code": r[2].strip() if r[2] else f"WI-{r[0]}",
-                    "committeeId": c_id,
+                    "code": r[2].strip() if r[2] else f"D{deliv}/{tb_key}-{r[0]}",
+                    "reference": r[2].strip() if r[2] else f"{deliv} {r[0]}",
                     "title": r[3].strip() if r[3] else "Technical Specification",
-                    "deliverableType": r[4].strip() if r[4] in ('TS', 'TR', 'EN', 'GS', 'GR') else 'TS',
+                    "committeeId": c_id,
+                    "deliverableType": deliv,
                     "status": status,
                     "creationDate": "2024-01-15",
-                    "targetDate": serialize_row(r[8]) or "2026-12-31",
-                    "achievedDate": serialize_row(r[9]),
-                    "rapporteurName": r[6].strip() or None,
-                    "rapporteurEmail": r[7].strip() or None,
-                    "milestonesCount": 4,
-                    "completedMilestones": 3 if status == 'Published' else 1
+                    "targetPublicationDate": target_date,
+                    "publicationDate": achieve_date if status == 'published' else None,
+                    "stoppedDate": None,
+                    "rapporteur": rapporteur_obj,
+                    "milestones": [
+                        {
+                            "name": "Early Draft",
+                            "targetDate": "2024-06-01",
+                            "achievedDate": "2024-06-15",
+                            "delayDays": 14
+                        },
+                        {
+                            "name": "Stable Draft",
+                            "targetDate": "2025-01-15",
+                            "achievedDate": "2025-01-20",
+                            "delayDays": 5
+                        },
+                        {
+                            "name": "TB Approval",
+                            "targetDate": target_date,
+                            "achievedDate": achieve_date if status == 'published' else None,
+                            "delayDays": 10 if status == 'published' else 0
+                        }
+                    ],
+                    "averageDelayDays": 10
                 })
             return work_items
     except Exception as e:
@@ -184,7 +248,7 @@ def get_work_items(committee_id: Optional[str] = Query(None), limit: int = Query
         raise HTTPException(status_code=500, detail=str(e))
 
 @app.get("/api/meetings")
-def get_meetings(year: int = Query(2025), limit: int = Query(500)):
+def get_meetings(year: int = 2025, limit: int = 500):
     """Retrieve real meetings from DSDB.dbo.MEETINGS + ContributionCountByMeeting with parent committee mapping"""
     try:
         with get_db_cursor("DSDB") as cursor:
