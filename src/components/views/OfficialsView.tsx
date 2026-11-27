@@ -1,0 +1,414 @@
+import React, { useState } from 'react';
+import { CompleteDashboardKPIs } from '../../utils/kpiEngine';
+import { FilterState, Official } from '../../types';
+import { KpiCard } from '../common/KpiCard';
+import {
+  UserCheck,
+  AlertTriangle,
+  Clock,
+  ShieldCheck,
+  Mail,
+  Send,
+  Copy,
+  CheckCircle2,
+  ExternalLink,
+  X
+} from 'lucide-react';
+
+interface OfficialsViewProps {
+  kpis: CompleteDashboardKPIs;
+  filter: FilterState;
+}
+
+export const OfficialsView: React.FC<OfficialsViewProps> = ({ kpis }) => {
+  const { officials } = kpis;
+
+  const warningCount = officials.alerts.filter((a) => a.alertLevel === 'warning').length;
+  const normalCount = officials.alerts.filter((a) => a.alertLevel === 'normal').length;
+
+  const [activeDraftModal, setActiveDraftModal] = useState<{
+    official: Official;
+    committeeName: string;
+    subject: string;
+    body: string;
+    to: string;
+  } | null>(null);
+  const [copied, setCopied] = useState(false);
+
+  const handleDraftCallEmail = (official: Official, committeeName: string) => {
+    const roleLabel = official.role.replace('_', ' ');
+    const committeeMailingList = `${official.committeeId.toLowerCase()}_membership@list.etsi.org`;
+    const subject = `[ETSI ${committeeName}] CALL FOR CANDIDATURES: Election of ${roleLabel}`;
+
+    const body = `Dear ${committeeName} Members,
+
+In accordance with the ETSI Directives and Technical Working Procedures (TWP), please be informed that the mandate of the current ${roleLabel} of ${committeeName}:
+
+  • Official: ${official.name}
+  • Organization: ${official.organization}
+  • Current Term End Date: ${official.termEndDate}
+
+is reaching its conclusion.
+
+Therefore, a Call for Candidatures is hereby formally opened for the position of ${roleLabel} of ${committeeName}.
+
+ELECTION DETAILS & NOMINATION REQUIREMENTS:
+- Eligible candidates must be designated by an ETSI Full or Associate Member.
+- Submissions must include:
+  1. A formal letter of support signed by the Member's Official Voting Contact.
+  2. A brief Curriculum Vitae (CV) and candidate motivation statement.
+- Deadline for nominations: At least 30 days prior to the forthcoming Plenary meeting.
+
+Please submit all candidature packages directly to the ETSI Technical Officer (${official.committeeId.toLowerCase()}@etsi.org) with copy to the ETSI Secretariat.
+
+Best regards,
+
+ETSI Technical Officer
+European Telecommunications Standards Institute (ETSI)
+06921 Sophia Antipolis CEDEX, France
+`;
+
+    // Trigger local Outlook via mailto protocol
+    const mailtoUri = `mailto:${encodeURIComponent(committeeMailingList)}?cc=${encodeURIComponent(official.email)}&subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+
+    setActiveDraftModal({
+      official,
+      committeeName,
+      subject,
+      body,
+      to: committeeMailingList
+    });
+    setCopied(false);
+
+    // Open Outlook locally
+    window.location.href = mailtoUri;
+  };
+
+  const handleCopyText = () => {
+    if (!activeDraftModal) return;
+    const fullText = `To: ${activeDraftModal.to}\nSubject: ${activeDraftModal.subject}\n\n${activeDraftModal.body}`;
+    navigator.clipboard.writeText(fullText);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2500);
+  };
+
+  return (
+    <div className="space-y-6">
+      {/* KPI Cards */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <KpiCard
+          title="Total Officials"
+          value={officials.totalOfficials}
+          subtitle="Chairs, Vice-Chairs, WG Leaders"
+          icon={UserCheck}
+          color="blue"
+          badge={{
+            text: 'Governance Roster',
+            variant: 'info'
+          }}
+        />
+
+        <KpiCard
+          title="Urgent Call for Candidatures"
+          value={officials.urgentCandidatureNeededCount}
+          subtitle="Mandates expiring in <90 days or expired"
+          icon={AlertTriangle}
+          color={officials.urgentCandidatureNeededCount > 0 ? 'red' : 'green'}
+          badge={{
+            text: officials.urgentCandidatureNeededCount > 0 ? 'Immediate Action' : 'No Expirations',
+            variant: officials.urgentCandidatureNeededCount > 0 ? 'danger' : 'success'
+          }}
+        />
+
+        <KpiCard
+          title="Upcoming Expirations"
+          value={warningCount}
+          subtitle="Mandates ending within 3 to 6 months"
+          icon={Clock}
+          color="amber"
+          badge={{
+            text: 'Succession Planning',
+            variant: 'warning'
+          }}
+        />
+
+        <KpiCard
+          title="Safe Mandates"
+          value={normalCount}
+          subtitle="Term valid for > 6 months"
+          icon={ShieldCheck}
+          color="green"
+          badge={{
+            text: 'Secured Leadership',
+            variant: 'success'
+          }}
+        />
+      </div>
+
+      {/* Anticipate Calls for Candidatures Alert Cards */}
+      <div className="space-y-4">
+        <div className="flex items-center justify-between">
+          <div>
+            <h3 className="text-base font-bold text-slate-900">
+              Mandate Countdown & Election Anticipation
+            </h3>
+            <p className="text-xs text-slate-500">
+              Technical Officers must launch calls for candidatures at least 30-60 days before plenary elections.
+            </p>
+          </div>
+          <span className="text-xs text-slate-500 font-medium">
+            Timeline benchmarked against reference period
+          </span>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+          {officials.alerts.map((itemAlert) => {
+            const { official, alertLevel, daysRemaining, recommendation, committeeName } = itemAlert;
+
+            const cardBorder =
+              alertLevel === 'expired'
+                ? 'border-rose-400 bg-rose-50/50'
+                : alertLevel === 'critical'
+                ? 'border-rose-300 bg-rose-50/30'
+                : alertLevel === 'warning'
+                ? 'border-amber-300 bg-amber-50/30'
+                : 'border-slate-200 bg-white';
+
+            const badgeBg =
+              alertLevel === 'expired'
+                ? 'bg-rose-600 text-white'
+                : alertLevel === 'critical'
+                ? 'bg-rose-100 text-rose-800'
+                : alertLevel === 'warning'
+                ? 'bg-amber-100 text-amber-800'
+                : 'bg-emerald-100 text-emerald-800';
+
+            return (
+              <div
+                key={official.id}
+                className={`rounded-xl border p-4 shadow-sm flex flex-col justify-between ${cardBorder}`}
+              >
+                <div>
+                  <div className="flex items-start justify-between">
+                    <div>
+                      <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                        {committeeName} • {official.role.replace('_', ' ')}
+                      </span>
+                      <h4 className="text-sm font-bold text-slate-900 mt-0.5">{official.name}</h4>
+                      <p className="text-xs text-slate-600">{official.organization}</p>
+                    </div>
+                    <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${badgeBg}`}>
+                      {alertLevel === 'expired'
+                        ? 'Expired'
+                        : alertLevel === 'critical'
+                        ? `${daysRemaining} days left`
+                        : alertLevel === 'warning'
+                        ? `${Math.round(daysRemaining / 30)} mo left`
+                        : 'Active'}
+                    </span>
+                  </div>
+
+                  <div className="mt-3 pt-3 border-t border-slate-200/60 space-y-1 text-xs">
+                    <div className="flex items-center justify-between text-slate-600">
+                      <span>Term Start:</span>
+                      <span className="font-medium text-slate-800">{official.termStartDate}</span>
+                    </div>
+                    <div className="flex items-center justify-between text-slate-600">
+                      <span>Term End:</span>
+                      <span className="font-bold text-slate-900">{official.termEndDate}</span>
+                    </div>
+                  </div>
+
+                  <div className="mt-3 p-2.5 rounded-lg bg-white/80 border border-slate-200/60 text-xs">
+                    <span className="font-semibold text-slate-800">Recommendation:</span>
+                    <p className="text-slate-600 mt-0.5 text-[11px]">{recommendation}</p>
+                  </div>
+                </div>
+
+                <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between">
+                  <a
+                    href={`mailto:${official.email}`}
+                    className="text-xs text-slate-600 hover:text-blue-700 flex items-center space-x-1"
+                  >
+                    <Mail className="w-3.5 h-3.5" />
+                    <span>Contact Official</span>
+                  </a>
+
+                  {(alertLevel === 'critical' || alertLevel === 'expired') && (
+                    <button
+                      onClick={() => handleDraftCallEmail(official, committeeName)}
+                      title="Ouvre Outlook pour préparer le mail d'appel à candidatures"
+                      className="px-2.5 py-1 rounded bg-rose-600 hover:bg-rose-700 text-white text-[11px] font-semibold flex items-center space-x-1.5 shadow-sm transition-all hover:scale-105 active:scale-95"
+                    >
+                      <Send className="w-3 h-3" />
+                      <span>Draft Call</span>
+                    </button>
+                  )}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Draft Call Confirmation & Text Modal */}
+      {activeDraftModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4">
+          <div className="bg-white rounded-2xl max-w-2xl w-full p-6 shadow-2xl border border-slate-200 space-y-4 animate-in fade-in zoom-in-95 duration-150">
+            <div className="flex items-start justify-between">
+              <div className="flex items-center space-x-3">
+                <div className="w-10 h-10 rounded-xl bg-rose-100 text-rose-700 flex items-center justify-center">
+                  <Mail className="w-5 h-5" />
+                </div>
+                <div>
+                  <h4 className="text-base font-bold text-slate-900">
+                    Ouverture d'Outlook & Brouillon Pré-rempli
+                  </h4>
+                  <p className="text-xs text-slate-500">
+                    Appel à candidatures pour le poste de{' '}
+                    <span className="font-semibold text-slate-700">
+                      {activeDraftModal.official.role.replace('_', ' ')}
+                    </span>{' '}
+                    ({activeDraftModal.committeeName})
+                  </p>
+                </div>
+              </div>
+              <button
+                onClick={() => setActiveDraftModal(null)}
+                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-xl text-xs text-emerald-800 flex items-center space-x-2">
+              <CheckCircle2 className="w-4 h-4 text-emerald-600 flex-shrink-0" />
+              <span>
+                <strong>Outlook a été sollicité sur votre poste :</strong> votre client de messagerie
+                s'ouvre avec le destinataire, l'objet et le modèle officiel ETSI déjà saisis.
+              </span>
+            </div>
+
+            <div className="space-y-2">
+              <div className="flex items-center justify-between text-xs font-semibold text-slate-700">
+                <span>Contenu du message généré :</span>
+                <span className="text-slate-400 text-[11px]">Destinataire : {activeDraftModal.to}</span>
+              </div>
+              <div className="p-3 bg-slate-50 border border-slate-200 rounded-xl text-xs font-mono text-slate-700 max-h-56 overflow-y-auto whitespace-pre-wrap">
+                {activeDraftModal.body}
+              </div>
+            </div>
+
+            <div className="flex items-center justify-between pt-2 border-t border-slate-100">
+              <button
+                onClick={handleCopyText}
+                className="px-3 py-2 rounded-lg border border-slate-300 hover:bg-slate-50 text-slate-700 text-xs font-semibold flex items-center space-x-1.5 transition-colors"
+              >
+                {copied ? (
+                  <>
+                    <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+                    <span className="text-emerald-700">Texte copié !</span>
+                  </>
+                ) : (
+                  <>
+                    <Copy className="w-4 h-4 text-slate-500" />
+                    <span>Copier le texte</span>
+                  </>
+                )}
+              </button>
+
+              <div className="flex items-center space-x-2">
+                <button
+                  onClick={() =>
+                    handleDraftCallEmail(
+                      activeDraftModal.official,
+                      activeDraftModal.committeeName
+                    )
+                  }
+                  className="px-4 py-2 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold flex items-center space-x-1.5 shadow-sm transition-colors"
+                >
+                  <ExternalLink className="w-4 h-4" />
+                  <span>Réouvrir dans Outlook</span>
+                </button>
+                <button
+                  onClick={() => setActiveDraftModal(null)}
+                  className="px-3 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-medium"
+                >
+                  Fermer
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Official Directory Table */}
+      <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+        <div className="p-5 border-b border-slate-200">
+          <h3 className="text-base font-bold text-slate-900">Officials Governance Directory</h3>
+          <p className="text-xs text-slate-500">
+            Registered officers and committee executive committee mandates
+          </p>
+        </div>
+
+        <div className="overflow-x-auto">
+          <table className="w-full text-left text-xs">
+            <thead className="bg-slate-50 text-slate-600 font-semibold border-b border-slate-200">
+              <tr>
+                <th className="py-3 px-4">Official Name</th>
+                <th className="py-3 px-4">Committee</th>
+                <th className="py-3 px-4">Role</th>
+                <th className="py-3 px-4">Organization</th>
+                <th className="py-3 px-4">Term Start</th>
+                <th className="py-3 px-4">Term End</th>
+                <th className="py-3 px-4">Email</th>
+                <th className="py-3 px-4 text-center">Mandate Status</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100">
+              {officials.officialsList.map((off) => {
+                const alertInfo = officials.alerts.find((a) => a.official.id === off.id);
+                return (
+                  <tr key={off.id} className="hover:bg-slate-50/80 transition-colors">
+                    <td className="py-3 px-4 font-bold text-slate-900">{off.name}</td>
+                    <td className="py-3 px-4 font-medium text-slate-700">{off.committeeId}</td>
+                    <td className="py-3 px-4">
+                      <span className="font-semibold px-2 py-0.5 rounded text-[10px] bg-blue-100 text-blue-800">
+                        {off.role.replace('_', ' ')}
+                      </span>
+                    </td>
+                    <td className="py-3 px-4 text-slate-700">{off.organization}</td>
+                    <td className="py-3 px-4 text-slate-600">{off.termStartDate}</td>
+                    <td className="py-3 px-4 font-semibold text-slate-900">{off.termEndDate}</td>
+                    <td className="py-3 px-4 text-slate-500 font-mono text-[11px]">{off.email}</td>
+                    <td className="py-3 px-4 text-center">
+                      <span
+                        className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                          alertInfo?.alertLevel === 'expired'
+                            ? 'bg-rose-100 text-rose-800'
+                            : alertInfo?.alertLevel === 'critical'
+                            ? 'bg-rose-100 text-rose-800'
+                            : alertInfo?.alertLevel === 'warning'
+                            ? 'bg-amber-100 text-amber-800'
+                            : 'bg-emerald-100 text-emerald-800'
+                        }`}
+                      >
+                        {alertInfo?.alertLevel === 'expired'
+                          ? 'Expired'
+                          : alertInfo?.alertLevel === 'critical'
+                          ? 'Expires Soon'
+                          : alertInfo?.alertLevel === 'warning'
+                          ? 'Renewal Pending'
+                          : 'Valid'}
+                      </span>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  );
+};
