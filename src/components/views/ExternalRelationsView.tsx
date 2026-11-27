@@ -41,9 +41,12 @@ export const ExternalRelationsView: React.FC<ExternalRelationsViewProps> = ({ kp
   })).sort((a, b) => b.total - a.total);
 
   const filteredLiaisons = externalRelations.liaisonsList.filter((ls) => {
+    const q = searchTerm.toLowerCase();
     const matchesSearch =
-      ls.partnerOrganization.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      ls.subject.toLowerCase().includes(searchTerm.toLowerCase());
+      (ls.code && ls.code.toLowerCase().includes(q)) ||
+      (ls.meetingName && ls.meetingName.toLowerCase().includes(q)) ||
+      ls.partnerOrganization.toLowerCase().includes(q) ||
+      ls.subject.toLowerCase().includes(q);
     const matchesDirection = directionFilter === 'ALL' || ls.direction === directionFilter;
     return matchesSearch && matchesDirection;
   });
@@ -173,6 +176,7 @@ export const ExternalRelationsView: React.FC<ExternalRelationsViewProps> = ({ kp
             <thead className="bg-slate-50 text-slate-600 font-semibold border-b border-slate-200">
               <tr>
                 <th className="py-3 px-4 w-28">Direction</th>
+                <th className="py-3 px-4">Document / TDoc</th>
                 <th className="py-3 px-4">Date</th>
                 <th className="py-3 px-4">Partner SDO / Body</th>
                 <th className="py-3 px-4">Subject</th>
@@ -182,50 +186,62 @@ export const ExternalRelationsView: React.FC<ExternalRelationsViewProps> = ({ kp
             <tbody className="divide-y divide-slate-100">
               {filteredLiaisons.length === 0 ? (
                 <tr>
-                  <td colSpan={5} className="py-8 text-center text-slate-400">
+                  <td colSpan={6} className="py-8 text-center text-slate-400">
                     No liaison statements found for this period.
                   </td>
                 </tr>
               ) : (
-                filteredLiaisons.map((ls) => (
-                  <tr key={ls.id} className="hover:bg-slate-50/80 transition-colors">
-                    <td className="py-3 px-4">
-                      <span
-                        className={`inline-flex items-center space-x-1 px-2 py-0.5 rounded text-[10px] font-bold ${
-                          ls.direction === 'IN'
-                            ? 'bg-purple-100 text-purple-800'
-                            : 'bg-blue-100 text-blue-800'
-                        }`}
-                      >
-                        {ls.direction === 'IN' ? (
-                          <>
-                            <ArrowDownLeft className="w-3 h-3" />
-                            <span>LS IN</span>
-                          </>
-                        ) : (
-                          <>
-                            <ArrowUpRight className="w-3 h-3" />
-                            <span>LS OUT</span>
-                          </>
+                filteredLiaisons.map((ls) => {
+                  const statusNormalized = ls.status.toLowerCase();
+                  let statusBadgeClass = 'bg-blue-100 text-blue-800';
+                  if (statusNormalized.includes('accepted') || statusNormalized.includes('available') || statusNormalized.includes('closed') || statusNormalized.includes('answered')) {
+                    statusBadgeClass = 'bg-emerald-100 text-emerald-800';
+                  } else if (statusNormalized.includes('revised') || statusNormalized.includes('reserved') || statusNormalized.includes('pending')) {
+                    statusBadgeClass = 'bg-amber-100 text-amber-800';
+                  } else if (statusNormalized.includes('withdrawn') || statusNormalized.includes('rejected')) {
+                    statusBadgeClass = 'bg-rose-100 text-rose-800';
+                  }
+
+                  return (
+                    <tr key={ls.id} className="hover:bg-slate-50/80 transition-colors">
+                      <td className="py-3 px-4">
+                        <span
+                          className={`inline-flex items-center space-x-1 px-2 py-0.5 rounded text-[10px] font-bold ${
+                            ls.direction === 'IN'
+                              ? 'bg-purple-100 text-purple-800'
+                              : 'bg-blue-100 text-blue-800'
+                          }`}
+                        >
+                          {ls.direction === 'IN' ? (
+                            <>
+                              <ArrowDownLeft className="w-3 h-3" />
+                              <span>LS IN</span>
+                            </>
+                          ) : (
+                            <>
+                              <ArrowUpRight className="w-3 h-3" />
+                              <span>LS OUT</span>
+                            </>
+                          )}
+                        </span>
+                      </td>
+                      <td className="py-3 px-4">
+                        <div className="font-semibold text-slate-900 font-mono text-[11px]">{ls.code || ls.id}</div>
+                        {ls.meetingName && (
+                          <div className="text-[10px] text-slate-500">{ls.meetingName}</div>
                         )}
-                      </span>
-                    </td>
-                    <td className="py-3 px-4 text-slate-600 whitespace-nowrap">{ls.date}</td>
-                    <td className="py-3 px-4 font-bold text-slate-900">{ls.partnerOrganization}</td>
-                    <td className="py-3 px-4 text-slate-800 max-w-md">{ls.subject}</td>
-                    <td className="py-3 px-4 text-center">
-                      <span
-                        className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
-                          ls.status === 'Closed' || ls.status === 'Answered'
-                            ? 'bg-emerald-100 text-emerald-800'
-                            : 'bg-amber-100 text-amber-800'
-                        }`}
-                      >
-                        {ls.status}
-                      </span>
-                    </td>
-                  </tr>
-                ))
+                      </td>
+                      <td className="py-3 px-4 text-slate-600 whitespace-nowrap">{ls.date}</td>
+                      <td className="py-3 px-4 font-bold text-slate-900 whitespace-nowrap">{ls.partnerOrganization}</td>
+                      <td className="py-3 px-4 text-slate-800 max-w-md">{ls.subject}</td>
+                      <td className="py-3 px-4 text-center whitespace-nowrap">
+                        <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold ${statusBadgeClass}`}>
+                          {ls.status}
+                        </span>
+                      </td>
+                    </tr>
+                  );
+                })
               )}
             </tbody>
           </table>

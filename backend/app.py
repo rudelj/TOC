@@ -1,6 +1,7 @@
 from fastapi import FastAPI, Query, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
+import re
 import logging
 from typing import Optional, List, Dict, Any
 import datetime
@@ -8,6 +9,37 @@ from .db import get_db_cursor, DB_SERVER
 
 logger = logging.getLogger("toc.api")
 logging.basicConfig(level=logging.INFO)
+
+KNOWN_PARTNERS = [
+    '3GPP SA6', '3GPP RAN5', '3GPP SA3', '3GPP SA2', '3GPP CT', '3GPP RAN', '3GPP SA', '3GPP',
+    'ITU-T SG17', 'ITU-T SG 17', 'ITU-T SG15', 'ITU-T SG 15', 'ITU-T SG16', 'ITU-T SG 16',
+    'ITU-T JCA-MV', 'ITU-T FG-AN', 'ITU-T', 'ITU-R',
+    'CEN/CENELEC', 'CEN TC 468', 'CEN', 'CENELEC',
+    'ISO/IEC JTC 1', 'ISO/IEC', 'ISO', 'IEC', 'IETF', 'IEEE',
+    'O-RAN Alliance', 'O-RAN',
+    'ENISA and ECCC', 'ENISA', 'ECCC',
+    'ECC/CEPT', 'CEPT', 'ECC',
+    'European Commission', 'oneM2M', 'GSMA', '5G-ACIA', '5GAA', 'DVB'
+]
+
+def extract_partner(title: str, default: str = "External SDO") -> str:
+    if not title:
+        return default
+    t = title.strip()
+    for kp in KNOWN_PARTNERS:
+        if re.search(r'\b' + re.escape(kp) + r'\b', t, re.IGNORECASE):
+            return kp
+    # Match other TC / TB / ISG
+    m = re.search(r'\b(TC\s+[A-Z0-9_\-]+|ISG\s+[A-Z0-9_\-]+|SC\s+[A-Z0-9_\-]+|SDG\s+[A-Z0-9_\-]+)\b', t, re.IGNORECASE)
+    if m:
+        return m.group(1).upper()
+    # Match 'from XYZ' or 'to XYZ'
+    m2 = re.search(r'(?:from|to)\s+([A-Z0-9\-/ ]{2,20})(?:\s+on|\s+welcoming|\s+regarding|\s*,|$)', t, re.IGNORECASE)
+    if m2:
+        val = m2.group(1).strip()
+        if len(val) >= 2 and not val.lower().startswith('the '):
+            return val
+    return default
 
 app = FastAPI(title="ETSI TOC Live Database API", version="1.0.0")
 
@@ -311,14 +343,86 @@ def get_meetings(year: int = 2025, limit: int = 500):
         logger.error(f"Failed to fetch meetings: {e}")
         raise HTTPException(status_code=500, detail=str(e))
 
+@app.get("/api/liaisons")
+def get_liaisons(committee_id: Optional[str] = None, year: int = 2026, limit: int = 1000):
+    """Retrieve real Liaison Statements (LSin / LSout) from NGPPDB.dbo.ViewContribution joined with DSDB"""
+    try:
+        c_filter = str(committee_id) if committee_id and not hasattr(committee_id, 'default') else None
+        if c_filter == 'None':
+            c_filter = None
+
+        with get_db_cursor("NGPPDB") as cursor:
+            sql = f"""
+            SELECT TOP ({limit})
+                c.pk_Contribution,
+                c.uid,
+                c.Enum_ContributionType,
+                c.title,
+                c.dateAvailable,
+                c.CurrentStatusDate,
+                c.Enum_ContributionStatus,
+                c.Meeting,
+                ISNULL(parent.TB_KEY1, t.TB_KEY1) as TB_KEY,
+                ISNULL(parent.TB_TYPE, t.TB_TYPE) as TB_TYPE,
+                c.Commitee
+            FROM dbo.ViewContribution c
+            LEFT JOIN DSDB.dbo.TAB_TB t ON c.fk_Commitee = t.TB_ID
+            LEFT JOIN DSDB.dbo.TAB_TB parent ON t.PARENT_TB_ID = parent.TB_ID AND parent.TB_ID > 0
+            WHERE c.Enum_ContributionType LIKE '%LS%'
+              AND (YEAR(c.dateAvailable) = {year} OR YEAR(c.CurrentStatusDate) = {year})
+            ORDER BY ISNULL(c.dateAvailable, c.CurrentStatusDate) DESC
+            """
+            cursor.execute(sql)
+            rows = cursor.fetchall()
+
+            liaisons = []
+            for r in rows:
+                tb_key = r[8].strip() if r[8] else (r[10].strip() if r[10] else '')
+                tb_type = r[9].strip() if r[9] else 'TC'
+                c_id = f"{tb_type}_{tb_key}".replace(" ", "_")
+
+                if c_filter and c_filter != 'ALL' and c_id != c_filter:
+                    continue
+
+                ltype = str(r[2] or '').strip().lower()
+                direction = 'OUT' if 'out' in ltype else 'IN'
+
+                raw_title = (r[3] or '').strip()
+                partner = extract_partner(raw_title)
+
+                date_val = r[4] or r[5]
+                date_str = serialize_row(date_val) or f"{year}-01-01"
+
+                status = str(r[6] or 'Available').strip()
+                code_ref = str(r[1] or f"LS-{r[0]}").strip()
+                mtg = str(r[7] or '').strip()
+
+                liaisons.append({
+                    "id": f"ls_{r[0]}",
+                    "code": code_ref,
+                    "committeeId": c_id,
+                    "direction": direction,
+                    "partnerOrganization": partner,
+                    "subject": raw_title,
+                    "date": date_str,
+                    "status": status,
+                    "meetingName": mtg
+                })
+            return liaisons
+    except Exception as e:
+        logger.error(f"Failed to fetch liaisons: {e}")
+        return []
+
 @app.get("/api/data")
-def get_live_bundle(year: int = Query(2025)):
+def get_live_bundle(year: int = 2026):
     """Unified endpoint returning live data bundle straight from SQL Server etsibase"""
     try:
+        y = int(year) if year and str(year).isdigit() else 2026
         committees = get_committees()
         officials = get_officials()
         work_items = get_work_items(limit=500)
-        meetings = get_meetings(year=year, limit=500)
+        meetings = get_meetings(year=y, limit=500)
+        liaisons = get_liaisons(year=y, limit=1000)
 
         return {
             "source": "etsibase (Live SQL Server)",
@@ -328,7 +432,8 @@ def get_live_bundle(year: int = Query(2025)):
             "committees": committees,
             "officials": officials,
             "workItems": work_items,
-            "meetings": meetings
+            "meetings": meetings,
+            "liaisons": liaisons
         }
     except Exception as e:
         logger.error(f"Failed to fetch live bundle: {e}")

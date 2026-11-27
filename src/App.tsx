@@ -71,6 +71,9 @@ export function App() {
           if (liveBundle.officials && liveBundle.officials.length > 0) {
             setOfficials(liveBundle.officials);
           }
+          if (liveBundle.liaisons && liveBundle.liaisons.length > 0) {
+            setLiaisons(liveBundle.liaisons);
+          }
           setIsLiveDb(true);
         }
       } catch (err) {

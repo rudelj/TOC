@@ -1,4 +1,4 @@
-import { Committee, Meeting, WorkItem, Official } from '../types';
+import { Committee, Meeting, WorkItem, Official, LiaisonStatement } from '../types';
 
 export interface LiveBundleResponse {
   source: string;
@@ -9,6 +9,7 @@ export interface LiveBundleResponse {
   officials?: Official[];
   workItems?: WorkItem[];
   meetings?: Meeting[];
+  liaisons?: LiaisonStatement[];
 }
 
 // Support both direct path (/api) and proxied subpath (/TOC/api)

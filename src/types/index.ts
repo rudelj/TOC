@@ -107,12 +107,14 @@ export type LiaisonDirection = 'IN' | 'OUT';
 
 export interface LiaisonStatement {
   id: string;
+  code?: string; // e.g. CYBER(26)49b001r1
   committeeId: string;
   direction: LiaisonDirection;
   partnerOrganization: string; // e.g. 3GPP, ITU-T SG17, IEEE, CEN/CENELEC
   subject: string;
   date: string;
-  status: 'Received' | 'Answered' | 'Forwarded' | 'Closed';
+  status: string;
+  meetingName?: string; // e.g. CYBER#49c
 }
 
 export type GroupCategoryFilter = 'ALL' | 'TC' | 'ISG' | 'SDG' | 'OTHER';
