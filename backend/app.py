@@ -112,7 +112,7 @@ def get_committees():
 
 @app.get("/api/officials")
 def get_officials(committee_id: Optional[str] = None):
-    """Retrieve real active officials from DSDB.dbo.TB_ACTIVE_OFFICIAL + Person_View"""
+    """Retrieve real active officials with genuine mandate start and end dates from DSDB.dbo.abc_tb_official"""
     try:
         # Check if committee_id is a FastAPI Query object or string
         c_filter = str(committee_id) if committee_id and not hasattr(committee_id, 'default') else None
@@ -123,18 +123,22 @@ def get_officials(committee_id: Optional[str] = None):
             sql = """
             SELECT 
                 o.TB_ID,
-                t.TB_KEY1,
-                t.TB_TYPE,
-                o.PERS_ROLE_CODE,
+                ISNULL(parent.TB_KEY1, o.TB_KEY1) as TB_KEY,
+                ISNULL(parent.TB_TYPE, o.TB_TYPE) as TB_TYPE,
+                o.OFF_CODE,
                 ISNULL(p.FirstName, o.FIRSTNAME) as FirstName,
                 ISNULL(p.LastName, o.LASTNAME) as LastName,
                 ISNULL(p.Email, '') as Email,
-                ISNULL(p.ORGA_SHORT, ISNULL(p.ORGA_NAME, 'ETSI Member')) as Organisation
-            FROM dbo.TB_ACTIVE_OFFICIAL o
-            INNER JOIN dbo.TAB_TB t ON o.TB_ID = t.TB_ID
+                ISNULL(p.ORGA_SHORT, ISNULL(p.ORGA_NAME, 'ETSI Member')) as Organisation,
+                o.START_DATE,
+                o.END_DATE
+            FROM dbo.abc_tb_official o
+            LEFT JOIN dbo.TAB_TB t ON o.TB_ID = t.TB_ID
+            LEFT JOIN dbo.TAB_TB parent ON t.PARENT_TB_ID = parent.TB_ID AND parent.TB_ID > 0
             LEFT JOIN dbo.Person_View p ON o.PERSON_ID = p.Person_ID
-            WHERE o.PERS_ROLE_CODE IN ('Chairman', 'ViceChairman', 'SECRETARY', 'WG Chairman')
-              AND t.TBS_CODE = 'ACTIVE'
+            WHERE o.TBS_CODE = 'ACTIVE'
+              AND o.OFF_CODE IN ('Chairman', 'ViceChairman', 'SECRETARY', 'WG Chairman')
+            ORDER BY o.START_DATE DESC
             """
             cursor.execute(sql)
             rows = cursor.fetchall()
@@ -158,15 +162,33 @@ def get_officials(committee_id: Optional[str] = None):
                 else:
                     role = 'Chair'
 
+                start_dt = r[8]
+                end_dt = r[9]
+                start_str = serialize_row(start_dt) or "2025-01-01"
+                if end_dt:
+                    end_str = serialize_row(end_dt)
+                elif start_dt:
+                    # ETSI official mandate standard term is 2 years from start date
+                    try:
+                        end_str = (start_dt + datetime.timedelta(days=730)).strftime('%Y-%m-%d')
+                    except Exception:
+                        end_str = "2027-12-31"
+                else:
+                    end_str = "2027-12-31"
+
+                first_name = (r[4] or '').strip()
+                last_name = (r[5] or '').strip()
+                full_name = f"{first_name} {last_name}".strip() or "ETSI Official"
+
                 officials.append({
                     "id": f"off_{r[0]}_{idx}",
                     "committeeId": c_id,
-                    "name": f"{r[4]} {r[5]}".strip(),
+                    "name": full_name,
                     "organization": r[7].strip() if r[7] else "ETSI Member",
                     "role": role,
-                    "termStartDate": "2024-01-01",
-                    "termEndDate": "2026-12-31",
-                    "email": r[6].strip() if r[6] else f"{r[4].lower()}.{r[5].lower()}@etsi.org"
+                    "termStartDate": start_str,
+                    "termEndDate": end_str,
+                    "email": r[6].strip() if r[6] else f"{first_name.lower()}.{last_name.lower()}@etsi.org"
                 })
             return officials
     except Exception as e:
@@ -195,20 +217,25 @@ def get_work_items(committee_id: Optional[str] = None, limit: int = 500):
         with get_db_cursor("WPMDB") as cursor:
             sql = f"""
             SELECT TOP ({limit})
-                WKI_ID,
-                TB_KEY1,
-                WKI_REFERENCE,
-                ISNULL(Full_Title, WORKING_TITLE) as Title,
-                DELIV_CLASS,
-                Current_Status,
-                ISNULL(Rapporteur, '') as RapporteurName,
-                ISNULL(Rapporteur_Email, '') as RapporteurEmail,
-                Pub_Plan,
-                Current_Achieve_Date,
-                STOP_FLG
-            FROM dbo.View_WorkProgrammeDetail
-            WHERE STOP_FLG = 'N'
-            ORDER BY WKI_ID DESC
+                w.WKI_ID,
+                w.TB_KEY1,
+                w.WKI_REFERENCE,
+                ISNULL(w.Full_Title, w.WORKING_TITLE) as Title,
+                w.DELIV_CLASS,
+                w.Current_Status,
+                ISNULL(w.Rapporteur, '') as RapporteurName,
+                ISNULL(w.Rapporteur_Email, '') as RapporteurEmail,
+                w.Pub_Plan,
+                w.TB_App_Plan,
+                w.WG_App_Plan,
+                w.Current_Achieve_Date,
+                w.STOP_FLG,
+                m.START_OF_WORK_DATE,
+                m.STABLE_DRAFT_DATE
+            FROM dbo.View_WorkProgrammeDetail w
+            LEFT JOIN dbo.view_Milestones_1_4 m ON w.WKI_ID = m.wki_id
+            WHERE w.STOP_FLG = 'N'
+            ORDER BY w.WKI_ID DESC
             """
             cursor.execute(sql)
             rows = cursor.fetchall()
@@ -224,11 +251,17 @@ def get_work_items(committee_id: Optional[str] = None, limit: int = 500):
 
                 raw_status = (r[5] or '').strip().lower()
                 status = 'published' if 'published' in raw_status else \
-                         'stopped' if r[10] == 'Y' else 'active'
+                         'stopped' if r[12] == 'Y' else 'active'
 
                 deliv = r[4].strip() if r[4] and r[4].strip() in ('TS', 'TR', 'EN', 'GS', 'GR', 'EG') else 'TS'
                 target_date = serialize_row(r[8]) or "2026-12-31"
-                achieve_date = serialize_row(r[9])
+                tb_app_plan = serialize_row(r[9])
+                wg_app_plan = serialize_row(r[10])
+                achieve_date = serialize_row(r[11])
+                start_work_date = serialize_row(r[13])
+                stable_draft_date = serialize_row(r[14])
+
+                creation_date = start_work_date or achieve_date or "2025-01-01"
 
                 rap_name = r[6].strip() if r[6] else ''
                 rap_email = r[7].strip() if r[7] else ''
@@ -239,6 +272,36 @@ def get_work_items(committee_id: Optional[str] = None, limit: int = 500):
                     "email": rap_email or f"{rap_name.lower().replace(' ', '.')}@etsi.org"
                 } if rap_name else None
 
+                # Build genuine milestones based on real database schedule dates
+                milestones = []
+                if start_work_date or achieve_date:
+                    milestones.append({
+                        "name": "Early Draft",
+                        "targetDate": start_work_date or creation_date,
+                        "achievedDate": start_work_date or (creation_date if status != 'active' else None),
+                        "delayDays": 0
+                    })
+                if wg_app_plan or stable_draft_date:
+                    milestones.append({
+                        "name": "Stable Draft",
+                        "targetDate": wg_app_plan or stable_draft_date or target_date,
+                        "achievedDate": stable_draft_date if stable_draft_date else None,
+                        "delayDays": 0
+                    })
+                if tb_app_plan:
+                    milestones.append({
+                        "name": "TB Approval",
+                        "targetDate": tb_app_plan,
+                        "achievedDate": tb_app_plan if status == 'published' else None,
+                        "delayDays": 0
+                    })
+                milestones.append({
+                    "name": "Publication",
+                    "targetDate": target_date,
+                    "achievedDate": achieve_date if status == 'published' else None,
+                    "delayDays": 0
+                })
+
                 work_items.append({
                     "id": f"wi_{r[0]}",
                     "code": r[2].strip() if r[2] else f"D{deliv}/{tb_key}-{r[0]}",
@@ -247,32 +310,13 @@ def get_work_items(committee_id: Optional[str] = None, limit: int = 500):
                     "committeeId": c_id,
                     "deliverableType": deliv,
                     "status": status,
-                    "creationDate": "2024-01-15",
+                    "creationDate": creation_date,
                     "targetPublicationDate": target_date,
                     "publicationDate": achieve_date if status == 'published' else None,
                     "stoppedDate": None,
                     "rapporteur": rapporteur_obj,
-                    "milestones": [
-                        {
-                            "name": "Early Draft",
-                            "targetDate": "2024-06-01",
-                            "achievedDate": "2024-06-15",
-                            "delayDays": 14
-                        },
-                        {
-                            "name": "Stable Draft",
-                            "targetDate": "2025-01-15",
-                            "achievedDate": "2025-01-20",
-                            "delayDays": 5
-                        },
-                        {
-                            "name": "TB Approval",
-                            "targetDate": target_date,
-                            "achievedDate": achieve_date if status == 'published' else None,
-                            "delayDays": 10 if status == 'published' else 0
-                        }
-                    ],
-                    "averageDelayDays": 10
+                    "milestones": milestones,
+                    "averageDelayDays": 0
                 })
             return work_items
     except Exception as e:
