@@ -90,14 +90,30 @@ export interface WorkItem {
   averageDelayDays: number;
 }
 
-export type OfficialRole = 'Chair' | 'Vice-Chair' | 'WG_Chair' | 'SDG_Lead' | 'Secretary';
+export type OfficialRole =
+  | 'Chair'
+  | 'Vice-Chair'
+  | 'WG_Chair'
+  | 'SDG_Lead'
+  | 'Secretary'
+  | 'Technical Officer'
+  | 'Support Assistant'
+  | 'Support Coordinator'
+  | 'Technical Manager'
+  | string;
 
 export interface Official {
   id: string;
   committeeId: string;
   name: string;
+  cleanName?: string;
+  title?: string; // Mr., Mrs., Dr.
   organization: string;
   role: OfficialRole;
+  rawRole?: string; // Chairman, ViceChairman, SECRETARY, TECHN_OFFICE, Supp. Assist, Supp. Coord
+  bodyType?: string; // TC, ISG, WG
+  subgroupTitle?: string;
+  sortKey?: number;
   termStartDate: string;
   termEndDate: string;
   email: string;

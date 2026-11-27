@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Committee, FilterState, GroupCategoryFilter } from '../types';
 import { CompleteDashboardKPIs } from '../utils/kpiEngine';
 import {
@@ -7,7 +7,9 @@ import {
   FileSpreadsheet,
   Building2,
   Layers,
-  ChevronDown
+  ChevronDown,
+  Share2,
+  Check
 } from 'lucide-react';
 import { SearchableCommitteeSelect } from './common/SearchableCommitteeSelect';
 
@@ -64,6 +66,14 @@ export const Header: React.FC<HeaderProps> = ({
       groupCategory: category,
       committeeId: newCommitteeId
     });
+  };
+
+  const [copiedLink, setCopiedLink] = useState(false);
+
+  const handleCopyShareLink = () => {
+    navigator.clipboard.writeText(window.location.href);
+    setCopiedLink(true);
+    setTimeout(() => setCopiedLink(false), 2500);
   };
 
   const urgentAlertsCount =
@@ -221,10 +231,29 @@ export const Header: React.FC<HeaderProps> = ({
             {/* Export Report Button (DSBI button style) */}
             <button
               onClick={onExportReport}
-              className="flex items-center space-x-1.5 bg-[#0066b2] hover:bg-[#005a9c] text-white px-3 py-1.5 rounded-md text-xs font-semibold shadow-sm transition-colors"
+              className="flex items-center space-x-1.5 bg-[#0066b2] hover:bg-[#005a9c] text-white px-3 py-1.5 rounded-md text-xs font-semibold shadow-sm transition-colors cursor-pointer"
             >
               <FileSpreadsheet className="w-3.5 h-3.5" />
               <span>Export Dossier</span>
+            </button>
+
+            {/* Share / Copy URL Link button for colleagues */}
+            <button
+              onClick={handleCopyShareLink}
+              title="Copier le lien direct de cette page pour vos collègues"
+              className="flex items-center space-x-1.5 bg-[#f8fafc] hover:bg-[#f1f5f9] text-[#0066b2] border border-[#cbd5e1] hover:border-[#0066b2] px-3 py-1.5 rounded-md text-xs font-semibold shadow-2xs transition-colors cursor-pointer"
+            >
+              {copiedLink ? (
+                <>
+                  <Check className="w-3.5 h-3.5 text-emerald-600" />
+                  <span className="text-emerald-700 font-bold">Lien copié !</span>
+                </>
+              ) : (
+                <>
+                  <Share2 className="w-3.5 h-3.5 text-[#0066b2]" />
+                  <span>Partager la page</span>
+                </>
+              )}
             </button>
           </div>
         </div>

@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { CompleteDashboardKPIs } from '../../utils/kpiEngine';
 import { FilterState, Official, Committee } from '../../types';
 import { KpiCard } from '../common/KpiCard';
+import { TbLeadershipSection } from '../common/TbLeadershipSection';
 import {
   UserCheck,
   AlertTriangle,
@@ -21,7 +22,7 @@ interface OfficialsViewProps {
   committees?: Committee[];
 }
 
-export const OfficialsView: React.FC<OfficialsViewProps> = ({ kpis, committees }) => {
+export const OfficialsView: React.FC<OfficialsViewProps> = ({ kpis, filter, committees }) => {
   const { officials } = kpis;
 
   const warningCount = officials.alerts.filter((a) => a.alertLevel === 'warning').length;
@@ -97,8 +98,18 @@ European Telecommunications Standards Institute (ETSI)
     setTimeout(() => setCopied(false), 2500);
   };
 
+  const selectedComm = committees?.find((c) => c.id === filter.committeeId);
+
   return (
     <div className="space-y-6">
+      {/* Active Officials Leadership Section (TOP view) */}
+      {selectedComm && (
+        <TbLeadershipSection
+          officials={officials.officialsList}
+          committeeName={selectedComm.code}
+        />
+      )}
+
       {/* KPI Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <KpiCard

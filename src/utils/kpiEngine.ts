@@ -529,6 +529,20 @@ export function computeDashboardKPIs(
 
   const alerts: OfficialAlert[] = [];
   activeOfficialsInPeriod.forEach((off) => {
+    // Only elected leadership roles undergo member election / succession alerts
+    const rawR = (off.rawRole || '').trim();
+    const isStaff =
+      rawR === 'TECHN_OFFICE' ||
+      rawR === 'Supp. Assist' ||
+      rawR === 'Supp. Coord' ||
+      off.role === 'Technical Officer' ||
+      off.role === 'Support Assistant' ||
+      off.role === 'Support Coordinator';
+
+    if (isStaff) {
+      return;
+    }
+
     const committee = allCommittees.find((c) => c.id === off.committeeId);
     const committeeName = committee ? committee.code : off.committeeId;
     const endDate = new Date(off.termEndDate);

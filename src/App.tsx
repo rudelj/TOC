@@ -36,19 +36,55 @@ export function App() {
   const [isLiveDb, setIsLiveDb] = useState<boolean>(false);
   const [isLoadingLiveDb, setIsLoadingLiveDb] = useState<boolean>(false);
 
-  // Default to current year and current month
-  const currentDate = new Date();
-  const currentYear = currentDate.getFullYear();
-  const currentMonth = currentDate.getMonth() + 1;
+  // Read initial values from URL search query params for deep-linking
+  const getInitialUrlState = () => {
+    if (typeof window === 'undefined') {
+      return { tab: 'overview' as TabKey, filter: null };
+    }
+    const sp = new URLSearchParams(window.location.search);
+    const validTabs: TabKey[] = [
+      'overview',
+      'meetings',
+      'members',
+      'contributions',
+      'workItems',
+      'officials',
+      'externalRelations'
+    ];
+    const rawTab = sp.get('tab') as TabKey;
+    const tab: TabKey = validTabs.includes(rawTab) ? rawTab : 'overview';
+    const comm = sp.get('committee') || 'ALL';
+    const cat = (sp.get('category') as any) || 'ALL';
+    const y = parseInt(sp.get('year') || '', 10) || 2026;
+    const m = sp.has('month') ? parseInt(sp.get('month') || '0', 10) : 0;
+    const vm = m === 0 ? 'yearly' : 'monthly';
+    return {
+      tab,
+      filter: {
+        groupCategory: cat,
+        committeeId: comm,
+        year: y,
+        month: m,
+        viewMode: vm as 'yearly' | 'monthly'
+      }
+    };
+  };
+
+  const initialUrlState = useMemo(() => getInitialUrlState(), []);
 
   // Filter state
-  const [filter, setFilter] = useState<FilterState>({
-    groupCategory: 'ALL',
-    committeeId: 'ALL',
-    year: currentYear,
-    month: currentMonth,
-    viewMode: 'monthly'
-  });
+  const [filter, setFilter] = useState<FilterState>(
+    initialUrlState.filter || {
+      groupCategory: 'ALL',
+      committeeId: 'ALL',
+      year: 2026,
+      month: 0,
+      viewMode: 'yearly'
+    }
+  );
+
+  // Active navigation tab
+  const [activeTab, setActiveTab] = useState<TabKey>(initialUrlState.tab);
 
   // Attempt live connection to SQL Server (etsibase) on startup or year change
   useEffect(() => {
@@ -96,8 +132,47 @@ export function App() {
     };
   }, [filter.year]);
 
-  // Active navigation tab
-  const [activeTab, setActiveTab] = useState<TabKey>('overview');
+  // Sync URL query params on tab or filter change
+  useEffect(() => {
+    const params = new URLSearchParams();
+    if (activeTab !== 'overview') params.set('tab', activeTab);
+    if (filter.committeeId !== 'ALL') params.set('committee', filter.committeeId);
+    if (filter.groupCategory !== 'ALL') params.set('category', filter.groupCategory);
+    if (filter.year !== 2026) params.set('year', filter.year.toString());
+    if (filter.month !== 0) params.set('month', filter.month.toString());
+
+    const qs = params.toString();
+    const newUrl = window.location.pathname + (qs ? `?${qs}` : '');
+    window.history.replaceState(null, '', newUrl);
+  }, [activeTab, filter]);
+
+  // Handle browser back/forward buttons
+  useEffect(() => {
+    const handlePopState = () => {
+      const sp = new URLSearchParams(window.location.search);
+      const validTabs: TabKey[] = [
+        'overview',
+        'meetings',
+        'members',
+        'contributions',
+        'workItems',
+        'officials',
+        'externalRelations'
+      ];
+      const rawTab = sp.get('tab') as TabKey;
+      setActiveTab(validTabs.includes(rawTab) ? rawTab : 'overview');
+      setFilter((prev) => ({
+        ...prev,
+        committeeId: sp.get('committee') || 'ALL',
+        groupCategory: (sp.get('category') as any) || 'ALL',
+        year: parseInt(sp.get('year') || '', 10) || prev.year,
+        month: sp.has('month') ? parseInt(sp.get('month') || '0', 10) : prev.month,
+        viewMode: sp.get('month') === '0' || !sp.has('month') ? 'yearly' : 'monthly'
+      }));
+    };
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, []);
 
   // Compute all metrics dynamically based on current filter & data
   const kpis = useMemo(() => {

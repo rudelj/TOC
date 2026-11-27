@@ -2,6 +2,7 @@ import React from 'react';
 import { CompleteDashboardKPIs } from '../../utils/kpiEngine';
 import { FilterState, Committee } from '../../types';
 import { KpiCard } from '../common/KpiCard';
+import { TbLeadershipSection } from '../common/TbLeadershipSection';
 import {
   CalendarCheck,
   FileText,
@@ -96,6 +97,14 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
           </div>
         </div>
       </div>
+
+      {/* Technical Body Active Officials (TB Leadership) */}
+      {selectedCommitteeObj && (
+        <TbLeadershipSection
+          officials={kpis.officials.officialsList}
+          committeeName={selectedCommitteeObj.code}
+        />
+      )}
 
       {/* KPI Grid */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4">

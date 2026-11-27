@@ -163,7 +163,7 @@ def get_committees():
 
 @app.get("/api/officials")
 def get_officials(committee_id: Optional[str] = None):
-    """Retrieve real active officials with genuine mandate start and end dates from DSDB.dbo.abc_tb_official"""
+    """Retrieve real active officials (Leadership: Chairs, Vice-Chairs, Secretaries, Technical Officers, Support Assistants) from DSDB.dbo.abc_tb_official"""
     try:
         # Check if committee_id is a FastAPI Query object or string
         c_filter = str(committee_id) if committee_id and not hasattr(committee_id, 'default') else None
@@ -177,19 +177,23 @@ def get_officials(committee_id: Optional[str] = None):
                 ISNULL(parent.TB_KEY1, o.TB_KEY1) as TB_KEY,
                 ISNULL(parent.TB_TYPE, o.TB_TYPE) as TB_TYPE,
                 o.OFF_CODE,
+                ISNULL(o.PERS_TITL, '') as Title,
                 ISNULL(p.FirstName, o.FIRSTNAME) as FirstName,
                 ISNULL(p.LastName, o.LASTNAME) as LastName,
                 ISNULL(p.Email, '') as Email,
-                ISNULL(p.ORGA_SHORT, ISNULL(p.ORGA_NAME, 'ETSI Member')) as Organisation,
+                ISNULL(p.ORGA_NAME, ISNULL(p.ORGA_SHORT, 'European Telecommunications Standards Institute')) as Organisation,
                 o.START_DATE,
-                o.END_DATE
+                o.END_DATE,
+                ISNULL(o.SORT_KEY, 99) as SortKey,
+                o.TB_TYPE as ActualBodyType,
+                ISNULL(o.TB_TITLE, '') as SubgroupTitle
             FROM dbo.abc_tb_official o
             LEFT JOIN dbo.TAB_TB t ON o.TB_ID = t.TB_ID
             LEFT JOIN dbo.TAB_TB parent ON t.PARENT_TB_ID = parent.TB_ID AND parent.TB_ID > 0
             LEFT JOIN dbo.Person_View p ON o.PERSON_ID = p.Person_ID
             WHERE o.TBS_CODE = 'ACTIVE'
-              AND o.OFF_CODE IN ('Chairman', 'ViceChairman', 'SECRETARY', 'WG Chairman')
-            ORDER BY o.START_DATE DESC
+              AND o.OFF_CODE IN ('Chairman', 'ViceChairman', 'SECRETARY', 'TECHN_OFFICE', 'Supp. Assist', 'Supp. Coord', 'WG Chairman', 'Technical Manager')
+            ORDER BY CASE WHEN o.TB_TYPE IN ('TC', 'ISG', 'SDG', 'SC', 'TB') THEN 1 ELSE 2 END, o.SORT_KEY, o.OFF_CODE
             """
             cursor.execute(sql)
             rows = cursor.fetchall()
@@ -210,11 +214,19 @@ def get_officials(committee_id: Optional[str] = None):
                     role = 'WG_Chair'
                 elif 'SECRETARY' in raw_role.upper():
                     role = 'Secretary'
+                elif 'TECHN_OFFICE' in raw_role:
+                    role = 'Technical Officer'
+                elif 'Supp. Assist' in raw_role:
+                    role = 'Support Assistant'
+                elif 'Supp. Coord' in raw_role:
+                    role = 'Support Coordinator'
+                elif 'Technical Manager' in raw_role:
+                    role = 'Technical Manager'
                 else:
                     role = 'Chair'
 
-                start_dt = r[8]
-                end_dt = r[9]
+                start_dt = r[9]
+                end_dt = r[10]
                 start_str = serialize_row(start_dt) or "2025-01-01"
                 if end_dt:
                     end_str = serialize_row(end_dt)
@@ -227,19 +239,27 @@ def get_officials(committee_id: Optional[str] = None):
                 else:
                     end_str = "2027-12-31"
 
-                first_name = (r[4] or '').strip()
-                last_name = (r[5] or '').strip()
-                full_name = f"{first_name} {last_name}".strip() or "ETSI Official"
+                title_str = (r[4] or '').strip()
+                first_name = (r[5] or '').strip()
+                last_name = (r[6] or '').strip()
+                full_name_clean = f"{first_name} {last_name}".strip() or "ETSI Official"
+                full_name_with_title = f"{title_str} {full_name_clean}".strip() if title_str else full_name_clean
 
                 officials.append({
                     "id": f"off_{r[0]}_{idx}",
                     "committeeId": c_id,
-                    "name": full_name,
-                    "organization": r[7].strip() if r[7] else "ETSI Member",
+                    "name": full_name_with_title,
+                    "cleanName": full_name_clean,
+                    "title": title_str,
+                    "organization": r[8].strip() if r[8] else "ETSI Member",
                     "role": role,
+                    "rawRole": raw_role,
+                    "bodyType": (r[12] or '').strip(),
+                    "subgroupTitle": (r[13] or '').strip(),
+                    "sortKey": int(r[11]),
                     "termStartDate": start_str,
                     "termEndDate": end_str,
-                    "email": r[6].strip() if r[6] else f"{first_name.lower()}.{last_name.lower()}@etsi.org"
+                    "email": r[7].strip() if r[7] else f"{first_name.lower()}.{last_name.lower()}@etsi.org"
                 })
             return officials
     except Exception as e:
