@@ -237,7 +237,7 @@ European Telecommunications Standards Institute (ETSI)
                   {(alertLevel === 'critical' || alertLevel === 'expired') && (
                     <button
                       onClick={() => handleDraftCallEmail(official, committeeName)}
-                      title="Ouvre Outlook pour préparer le mail d'appel à candidatures"
+                      title="Open Outlook to draft call for candidatures email"
                       className="px-2.5 py-1 rounded bg-rose-600 hover:bg-rose-700 text-white text-[11px] font-semibold flex items-center space-x-1.5 shadow-sm transition-all hover:scale-105 active:scale-95"
                     >
                       <Send className="w-3 h-3" />
@@ -262,10 +262,10 @@ European Telecommunications Standards Institute (ETSI)
                 </div>
                 <div>
                   <h4 className="text-base font-bold text-slate-900">
-                    Ouverture d'Outlook & Brouillon Pré-rempli
+                    Outlook Launched & Pre-filled Draft
                   </h4>
                   <p className="text-xs text-slate-500">
-                    Appel à candidatures pour le poste de{' '}
+                    Call for candidatures for the position of{' '}
                     <span className="font-semibold text-slate-700">
                       {activeDraftModal.official.role.replace('_', ' ')}
                     </span>{' '}
@@ -284,15 +284,15 @@ European Telecommunications Standards Institute (ETSI)
             <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-xl text-xs text-emerald-800 flex items-center space-x-2">
               <CheckCircle2 className="w-4 h-4 text-emerald-600 flex-shrink-0" />
               <span>
-                <strong>Outlook a été sollicité sur votre poste :</strong> votre client de messagerie
-                s'ouvre avec le destinataire, l'objet et le modèle officiel ETSI déjà saisis.
+                <strong>Outlook was launched on your computer:</strong> your local email client opens
+                with the recipient, subject line, and official ETSI template pre-filled.
               </span>
             </div>
 
             <div className="space-y-2">
               <div className="flex items-center justify-between text-xs font-semibold text-slate-700">
-                <span>Contenu du message généré :</span>
-                <span className="text-slate-400 text-[11px]">Destinataire : {activeDraftModal.to}</span>
+                <span>Generated email content:</span>
+                <span className="text-slate-400 text-[11px]">Recipient: {activeDraftModal.to}</span>
               </div>
               <div className="p-3 bg-slate-50 border border-slate-200 rounded-xl text-xs font-mono text-slate-700 max-h-56 overflow-y-auto whitespace-pre-wrap">
                 {activeDraftModal.body}
@@ -307,12 +307,12 @@ European Telecommunications Standards Institute (ETSI)
                 {copied ? (
                   <>
                     <CheckCircle2 className="w-4 h-4 text-emerald-600" />
-                    <span className="text-emerald-700">Texte copié !</span>
+                    <span className="text-emerald-700">Text copied!</span>
                   </>
                 ) : (
                   <>
                     <Copy className="w-4 h-4 text-slate-500" />
-                    <span>Copier le texte</span>
+                    <span>Copy text</span>
                   </>
                 )}
               </button>
@@ -328,13 +328,13 @@ European Telecommunications Standards Institute (ETSI)
                   className="px-4 py-2 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold flex items-center space-x-1.5 shadow-sm transition-colors"
                 >
                   <ExternalLink className="w-4 h-4" />
-                  <span>Réouvrir dans Outlook</span>
+                  <span>Reopen in Outlook</span>
                 </button>
                 <button
                   onClick={() => setActiveDraftModal(null)}
                   className="px-3 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-medium"
                 >
-                  Fermer
+                  Close
                 </button>
               </div>
             </div>
