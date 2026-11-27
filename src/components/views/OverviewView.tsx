@@ -44,7 +44,15 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
   const selectedCommitteeObj = committees.find((c) => c.id === filter.committeeId);
   const committeeTitle = selectedCommitteeObj
     ? `${selectedCommitteeObj.code} (${selectedCommitteeObj.type}) - ${selectedCommitteeObj.name}`
-    : 'All Technical Bodies (TC / ISG / SDG)';
+    : filter.groupCategory === 'TC'
+    ? 'All Technical Committees (19 TCs Consolidated)'
+    : filter.groupCategory === 'ISG'
+    ? 'All Industry Specification Groups (15 ISGs Consolidated)'
+    : filter.groupCategory === 'SDG'
+    ? 'All Software Development Groups (4 SDGs Consolidated)'
+    : filter.groupCategory === 'OTHER'
+    ? 'All Special Committees & Other TBs (5 Bodies Consolidated)'
+    : `All Technical Bodies (${committees.length} Committees: TC / ISG / SDG / TB)`;
 
   const periodLabel = filter.month === 0
     ? `Year ${filter.year} (Full Year)`

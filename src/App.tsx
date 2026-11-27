@@ -32,6 +32,7 @@ export function App() {
 
   // Filter state
   const [filter, setFilter] = useState<FilterState>({
+    groupCategory: 'ALL',
     committeeId: 'ALL',
     year: 2025,
     month: 0, // 0 = all year

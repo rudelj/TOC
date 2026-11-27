@@ -1,4 +1,4 @@
-export type CommitteeType = 'TC' | 'ISG' | 'SDG';
+export type CommitteeType = 'TC' | 'ISG' | 'SDG' | 'SC' | 'TB';
 
 export interface Committee {
   id: string;
@@ -7,6 +7,7 @@ export interface Committee {
   type: CommitteeType;
   description: string;
   leadTechnicalOfficer: string;
+  subgroupsCount?: number;
 }
 
 export type MeetingPlenaryType = 'PL' | 'ad_hoc';
@@ -114,8 +115,11 @@ export interface LiaisonStatement {
   status: 'Received' | 'Answered' | 'Forwarded' | 'Closed';
 }
 
+export type GroupCategoryFilter = 'ALL' | 'TC' | 'ISG' | 'SDG' | 'OTHER';
+
 export interface FilterState {
-  committeeId: string; // 'ALL' or specific committee
+  groupCategory: GroupCategoryFilter;
+  committeeId: string; // 'ALL' or specific committee ID
   year: number;
   month: number; // 0 = all year, 1-12 = Jan-Dec
   viewMode: 'monthly' | 'yearly';

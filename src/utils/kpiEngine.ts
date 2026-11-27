@@ -179,9 +179,21 @@ export function computeDashboardKPIs(
 ): CompleteDashboardKPIs {
   const { start: periodStart, end: periodEnd } = getFilterPeriodBounds(filter);
 
-  // 1. Filter dataset by committee
-  const committeeFilter = (itemCommitteeId: string) =>
-    filter.committeeId === 'ALL' || itemCommitteeId === filter.committeeId;
+  // 1. Filter dataset by committee and group category (TC, ISG, SDG, SC/TB)
+  const committeeFilter = (itemCommitteeId: string) => {
+    if (filter.committeeId !== 'ALL') {
+      return itemCommitteeId === filter.committeeId;
+    }
+    if (filter.groupCategory && filter.groupCategory !== 'ALL') {
+      const committeeObj = allCommittees.find((c) => c.id === itemCommitteeId);
+      if (!committeeObj) return false;
+      if (filter.groupCategory === 'OTHER') {
+        return committeeObj.type === 'SC' || committeeObj.type === 'TB';
+      }
+      return committeeObj.type === filter.groupCategory;
+    }
+    return true;
+  };
 
   const filteredMeetings = allMeetings.filter(
     (m) => committeeFilter(m.committeeId) && isDateInFilter(m.date, filter)
