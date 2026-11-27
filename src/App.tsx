@@ -17,18 +17,24 @@ import { MeetingsView } from './components/views/MeetingsView';
 import { MembersView } from './components/views/MembersView';
 import { ContributionsView } from './components/views/ContributionsView';
 import { WorkItemsView } from './components/views/WorkItemsView';
+import { useEffect } from 'react';
 import { OfficialsView } from './components/views/OfficialsView';
 import { ExternalRelationsView } from './components/views/ExternalRelationsView';
+import { fetchLiveDatabaseData } from './services/api';
 
 export function App() {
   // Master data states
-  const [committees] = useState(COMMITTEES);
-  const [meetings] = useState(MEETINGS);
-  const [members] = useState(MEMBERS);
-  const [contributions] = useState(CONTRIBUTIONS);
-  const [workItems] = useState(WORK_ITEMS);
-  const [officials] = useState(OFFICIALS);
-  const [liaisons] = useState(LIAISONS);
+  const [committees, setCommittees] = useState(COMMITTEES);
+  const [meetings, setMeetings] = useState(MEETINGS);
+  const [members, setMembers] = useState(MEMBERS);
+  const [contributions, setContributions] = useState(CONTRIBUTIONS);
+  const [workItems, setWorkItems] = useState(WORK_ITEMS);
+  const [officials, setOfficials] = useState(OFFICIALS);
+  const [liaisons, setLiaisons] = useState(LIAISONS);
+
+  // Live database connection state
+  const [isLiveDb, setIsLiveDb] = useState<boolean>(false);
+  const [isLoadingLiveDb, setIsLoadingLiveDb] = useState<boolean>(false);
 
   // Default to current year and current month
   const currentDate = new Date();
@@ -43,6 +49,43 @@ export function App() {
     month: currentMonth,
     viewMode: 'monthly'
   });
+
+  // Attempt live connection to SQL Server (etsibase) on startup or year change
+  useEffect(() => {
+    let isCancelled = false;
+
+    async function loadLiveDatabase() {
+      setIsLoadingLiveDb(true);
+      try {
+        const liveBundle = await fetchLiveDatabaseData(filter.year);
+        if (!isCancelled && liveBundle && liveBundle.connected) {
+          if (liveBundle.committees && liveBundle.committees.length > 0) {
+            setCommittees(liveBundle.committees);
+          }
+          if (liveBundle.meetings && liveBundle.meetings.length > 0) {
+            setMeetings(liveBundle.meetings);
+          }
+          if (liveBundle.workItems && liveBundle.workItems.length > 0) {
+            setWorkItems(liveBundle.workItems);
+          }
+          if (liveBundle.officials && liveBundle.officials.length > 0) {
+            setOfficials(liveBundle.officials);
+          }
+          setIsLiveDb(true);
+        }
+      } catch (err) {
+        console.warn('Live SQL Server unreachable, keeping local dataset:', err);
+      } finally {
+        if (!isCancelled) setIsLoadingLiveDb(false);
+      }
+    }
+
+    loadLiveDatabase();
+
+    return () => {
+      isCancelled = true;
+    };
+  }, [filter.year]);
 
   // Active navigation tab
   const [activeTab, setActiveTab] = useState<TabKey>('overview');
@@ -151,6 +194,8 @@ export function App() {
         onFilterChange={setFilter}
         kpis={kpis}
         onExportReport={handleExportReport}
+        isLiveDb={isLiveDb}
+        isLoadingLiveDb={isLoadingLiveDb}
       />
 
       {/* DSBI Navy Sticky Navigation Tabs */}

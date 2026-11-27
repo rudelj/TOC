@@ -1,0 +1,37 @@
+import { Committee, Meeting, WorkItem, Official } from '../types';
+
+export interface LiveBundleResponse {
+  source: string;
+  connected: boolean;
+  server: string;
+  timestamp: string;
+  committees?: Committee[];
+  officials?: Official[];
+  workItems?: WorkItem[];
+  meetings?: Meeting[];
+}
+
+// Support both direct path (/api) and proxied subpath (/TOC/api)
+const API_BASE_URL = window.location.pathname.startsWith('/TOC') ? '/TOC/api' : '/api';
+
+export async function checkDatabaseHealth(): Promise<{ connected: boolean; server?: string }> {
+  try {
+    const res = await fetch(`${API_BASE_URL}/health`, { method: 'GET', credentials: 'omit' });
+    if (!res.ok) return { connected: false };
+    const data = await res.json();
+    return { connected: data.status === 'connected', server: data.server };
+  } catch {
+    return { connected: false };
+  }
+}
+
+export async function fetchLiveDatabaseData(year: number = 2025): Promise<LiveBundleResponse | null> {
+  try {
+    const res = await fetch(`${API_BASE_URL}/data?year=${year}`, { method: 'GET', credentials: 'omit' });
+    if (!res.ok) return null;
+    return await res.json();
+  } catch (err) {
+    console.warn('Live database connection unreachable, using local data:', err);
+    return null;
+  }
+}

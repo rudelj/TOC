@@ -17,6 +17,8 @@ interface HeaderProps {
   onFilterChange: (newFilter: FilterState) => void;
   kpis: CompleteDashboardKPIs;
   onExportReport: () => void;
+  isLiveDb?: boolean;
+  isLoadingLiveDb?: boolean;
 }
 
 export const Header: React.FC<HeaderProps> = ({
@@ -24,7 +26,9 @@ export const Header: React.FC<HeaderProps> = ({
   filter,
   onFilterChange,
   kpis,
-  onExportReport
+  onExportReport,
+  isLiveDb = false,
+  isLoadingLiveDb = false
 }) => {
   const currentYear = filter.year;
   const currentMonth = filter.month;
@@ -90,6 +94,26 @@ export const Header: React.FC<HeaderProps> = ({
                 <span className="bg-[#e0f2fe] text-[#0066b2] text-[10px] font-bold px-2 py-0.5 rounded-full border border-[#bae6fd]">
                   {committees.length} Technical Bodies
                 </span>
+                {isLiveDb ? (
+                  <span
+                    title="Direct live connection to ETSI SQL Server (etsibase - DSDB & WPMDB)"
+                    className="inline-flex items-center space-x-1 bg-emerald-50 text-emerald-700 text-[10px] font-bold px-2 py-0.5 rounded-full border border-emerald-200 shadow-xs"
+                  >
+                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
+                    <span>Live SQL: etsibase</span>
+                  </span>
+                ) : isLoadingLiveDb ? (
+                  <span className="inline-flex items-center space-x-1 bg-sky-50 text-sky-700 text-[10px] font-bold px-2 py-0.5 rounded-full border border-sky-200 animate-pulse">
+                    <span>Connecting SQL...</span>
+                  </span>
+                ) : (
+                  <span
+                    title="Operating on local baseline data. Connect via VPN to etsibase for live queries."
+                    className="inline-flex items-center space-x-1 bg-slate-100 text-slate-600 text-[10px] font-medium px-2 py-0.5 rounded-full border border-slate-200"
+                  >
+                    <span>Baseline Cache</span>
+                  </span>
+                )}
               </div>
               <p className="text-[11px] text-[#64748b]">
                 Standardization Governance, Contributions, Work Items & Rapporteur Health
