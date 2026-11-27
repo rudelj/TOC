@@ -184,25 +184,28 @@ def get_work_items(committee_id: Optional[str] = Query(None), limit: int = Query
         raise HTTPException(status_code=500, detail=str(e))
 
 @app.get("/api/meetings")
-def get_meetings(year: int = Query(2025), limit: int = Query(300)):
-    """Retrieve real meetings from DSDB.dbo.MEETINGS + ContributionCountByMeeting"""
+def get_meetings(year: int = Query(2025), limit: int = Query(500)):
+    """Retrieve real meetings from DSDB.dbo.MEETINGS + ContributionCountByMeeting with parent committee mapping"""
     try:
         with get_db_cursor("DSDB") as cursor:
             sql = f"""
             SELECT TOP ({limit})
                 m.MTG_ID,
                 m.TB_ID,
-                t.TB_KEY1,
-                t.TB_TYPE,
+                ISNULL(parent.TB_KEY1, t.TB_KEY1) as PARENT_KEY,
+                ISNULL(parent.TB_TYPE, t.TB_TYPE) as PARENT_TYPE,
+                t.TB_NAME,
                 m.MTG_TITLE,
                 m.START_DATE,
                 m.END_DATE,
                 ISNULL(m.ATTENDANT_NUMB, 0) as AttendantCount,
                 ISNULL(m.INVITED_NUMB, 0) as InvitedCount,
                 m.LOC_CITY,
-                ISNULL(c.TDocCount, 0) as TDocCount
+                ISNULL(c.TDocCount, 0) as TDocCount,
+                t.TB_TYPE as Actual_Type
             FROM dbo.MEETINGS m
             LEFT JOIN dbo.TAB_TB t ON m.TB_ID = t.TB_ID
+            LEFT JOIN dbo.TAB_TB parent ON t.PARENT_TB_ID = parent.TB_ID AND parent.TB_ID > 0
             LEFT JOIN dbo.ContributionCountByMeeting c ON m.MTG_ID = c.fk_Meeting
             WHERE m.MTG_YEAR = {year}
               AND m.MTG_CATEG_CODE = 'BODIES'
@@ -213,26 +216,31 @@ def get_meetings(year: int = Query(2025), limit: int = Query(300)):
 
             meetings = []
             for r in rows:
-                tb_type = r[3].strip() if r[3] else 'TC'
-                tb_key = r[2].strip() if r[2] else 'ALL'
-                c_id = f"{tb_type}_{tb_key}".replace(" ", "_")
+                parent_type = r[3].strip() if r[3] else 'TC'
+                parent_key = r[2].strip() if r[2] else 'ALL'
+                c_id = f"{parent_type}_{parent_key}".replace(" ", "_")
 
-                date_str = serialize_row(r[5]) or f"{year}-01-01"
+                subgroup_name = r[4].strip() if r[4] else ""
+                raw_title = r[5].strip() if r[5] else ""
+                actual_type = r[12].strip() if r[12] else parent_type
+
+                meeting_title = f"{subgroup_name} - {raw_title}" if (raw_title and subgroup_name and raw_title != subgroup_name) else (raw_title or subgroup_name or f"Meeting #{r[0]}")
+                date_str = serialize_row(r[6]) or f"{year}-01-01"
 
                 meetings.append({
                     "id": f"mtg_{r[0]}",
                     "committeeId": c_id,
-                    "name": r[4].strip() if r[4] else f"Meeting #{r[0]}",
+                    "name": meeting_title,
                     "date": date_str,
-                    "plenaryType": "PL" if "Plenary" in (r[4] or "") else "ad_hoc",
-                    "locationType": "F2F" if r[9] and len(r[9].strip()) > 1 else "remote",
-                    "bodyType": "TC" if tb_type == "TC" else "WG",
-                    "participantsCount": max(int(r[7]), 1),
-                    "delegatesRegistered": max(int(r[8]), int(r[7])),
-                    "contributionsSubmitted": int(r[10]),
-                    "contributionsRevised": int(int(r[10]) * 0.1),
+                    "plenaryType": "PL" if "Plenary" in meeting_title else "ad_hoc",
+                    "locationType": "F2F" if r[10] and len(r[10].strip()) > 1 and r[10].strip().lower() != "online" else "remote",
+                    "bodyType": "TC" if actual_type == "TC" else "WG",
+                    "participantsCount": max(int(r[8]), 1),
+                    "delegatesRegistered": max(int(r[9]), int(r[8])),
+                    "contributionsSubmitted": int(r[11]),
+                    "contributionsRevised": int(int(r[11]) * 0.1),
                     "contributionsWithdrawn": 0,
-                    "contributionsAddressed": int(r[10])
+                    "contributionsAddressed": int(r[11])
                 })
             return meetings
     except Exception as e:

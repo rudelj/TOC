@@ -5809,6 +5809,51 @@ export const MEMBERS: Member[] = [
 ];
 
 export const MEETINGS: Meeting[] = [
+{
+  "id": "mtg_86692",
+  "committeeId": "TC_SES",
+  "name": "SES ad-hoc MSS OOB",
+  "date": "2026-12-04",
+  "plenaryType": "ad_hoc",
+  "locationType": "remote",
+  "bodyType": "TC",
+  "participantsCount": 17,
+  "delegatesRegistered": 17,
+  "contributionsSubmitted": 2,
+  "contributionsRevised": 0,
+  "contributionsWithdrawn": 0,
+  "contributionsAddressed": 2
+},
+{
+  "id": "mtg_86984",
+  "committeeId": "TC_SES",
+  "name": "SESHARM#165 (SES HARM)",
+  "date": "2026-12-09",
+  "plenaryType": "ad_hoc",
+  "locationType": "remote",
+  "bodyType": "WG",
+  "participantsCount": 1,
+  "delegatesRegistered": 1,
+  "contributionsSubmitted": 0,
+  "contributionsRevised": 0,
+  "contributionsWithdrawn": 0,
+  "contributionsAddressed": 0
+},
+{
+  "id": "mtg_86973",
+  "committeeId": "TC_SES",
+  "name": "SESSCN#71-meeting focused on Routing in large constellation (SES SCN)",
+  "date": "2026-12-16",
+  "plenaryType": "ad_hoc",
+  "locationType": "remote",
+  "bodyType": "WG",
+  "participantsCount": 2,
+  "delegatesRegistered": 2,
+  "contributionsSubmitted": 0,
+  "contributionsRevised": 0,
+  "contributionsWithdrawn": 0,
+  "contributionsAddressed": 0
+},
   {
     "id": "mtg_TC_CYBER_1",
     "committeeId": "TC_CYBER",
