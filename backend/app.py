@@ -710,7 +710,7 @@ def get_members(committee_id: Optional[str] = None, limit: int = 1000):
                 FROM dbo.ViewContribution c
                 LEFT JOIN DSDB.dbo.TAB_TB t ON c.fk_Commitee = t.TB_ID
                 LEFT JOIN DSDB.dbo.TAB_TB parent ON t.PARENT_TB_ID = parent.TB_ID AND parent.TB_ID > 0
-                WHERE c.ContributionSource IS NOT NULL AND LEN(c.ContributionSource) > 1
+                WHERE c.dateAvailable >= '2024-01-01' AND c.ContributionSource IS NOT NULL AND LEN(c.ContributionSource) > 1
                 GROUP BY c.ContributionSource, parent.TB_KEY1, t.TB_KEY1, parent.TB_TYPE, t.TB_TYPE
                 """
                 cursor.execute(sql2)
@@ -749,11 +749,20 @@ def get_members(committee_id: Optional[str] = None, limit: int = 1000):
         logger.error(f"Failed to fetch members: {e}")
         return []
 
+_bundle_cache = {}
+_cache_expiry = {}
+
 @app.get("/api/data")
 def get_live_bundle(year: int = 2026):
-    """Unified endpoint returning live data bundle straight from SQL Server etsibase"""
+    """Unified endpoint returning live data bundle straight from SQL Server etsibase with 5min memory cache"""
+    global _bundle_cache, _cache_expiry
+    now = datetime.datetime.now().timestamp()
+    y = int(year) if year and str(year).isdigit() else 2026
+
+    if y in _bundle_cache and now < _cache_expiry.get(y, 0):
+        return _bundle_cache[y]
+
     try:
-        y = int(year) if year and str(year).isdigit() else 2026
         committees = get_committees()
         officials = get_officials()
         work_items = get_work_items(limit=500)
@@ -762,7 +771,7 @@ def get_live_bundle(year: int = 2026):
         contributions = get_contributions(year=y, limit=1500)
         members = get_members(limit=1000)
 
-        return {
+        bundle = {
             "source": "etsibase (Live SQL Server)",
             "connected": True,
             "server": DB_SERVER,
@@ -775,7 +784,13 @@ def get_live_bundle(year: int = 2026):
             "contributions": contributions,
             "members": members
         }
+        _bundle_cache[y] = bundle
+        _cache_expiry[y] = now + 300 # Cache for 5 minutes
+        return bundle
     except Exception as e:
         logger.error(f"Failed to fetch live bundle: {e}")
+        # If cache exists even if expired, return it as fallback
+        if y in _bundle_cache:
+            return _bundle_cache[y]
         return JSONResponse(status_code=500, content={"connected": False, "error": str(e)})
 
