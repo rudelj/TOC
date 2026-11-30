@@ -10,7 +10,20 @@ export default defineConfig({
     proxy: {
       '/api': {
         target: 'http://127.0.0.1:8089',
-        changeOrigin: true
+        changeOrigin: true,
+        configure: (proxy) => {
+          proxy.on('error', (err, _req, res) => {
+            // Ignore client abort / ECONNRESET errors gracefully without crashing Vite
+            if (err.message && (err.message.includes('ECONNRESET') || err.message.includes('ECONNREFUSED'))) {
+              return;
+            }
+            console.warn('[vite proxy error]', err.message);
+            if (res && !res.headersSent && typeof res.writeHead === 'function') {
+              res.writeHead(502, { 'Content-Type': 'application/json' });
+              res.end(JSON.stringify({ error: 'Proxy connection error' }));
+            }
+          });
+        }
       }
     }
   }
