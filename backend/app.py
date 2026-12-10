@@ -807,13 +807,13 @@ _bundle_cache = {}
 _cache_expiry = {}
 
 @app.get("/api/data")
-def get_live_bundle(year: int = 2026):
+def get_live_bundle(year: int = 2026, refresh: bool = False):
     """Unified endpoint returning live data bundle straight from SQL Server etsibase with 5min memory cache"""
     global _bundle_cache, _cache_expiry
     now = datetime.datetime.now().timestamp()
     y = int(year) if year and str(year).isdigit() else 2026
 
-    if y in _bundle_cache and now < _cache_expiry.get(y, 0):
+    if not refresh and y in _bundle_cache and now < _cache_expiry.get(y, 0):
         return _bundle_cache[y]
 
     try:
@@ -838,8 +838,10 @@ def get_live_bundle(year: int = 2026):
             "contributions": contributions,
             "members": members
         }
-        _bundle_cache[y] = bundle
-        _cache_expiry[y] = now + 300 # Cache for 5 minutes
+        # Only cache when core datasets are populated (prevents caching transient empty NGPPDB/DSDB errors)
+        if committees and work_items and contributions:
+            _bundle_cache[y] = bundle
+            _cache_expiry[y] = now + 300 # Cache for 5 minutes
         return bundle
     except Exception as e:
         logger.error(f"Failed to fetch live bundle: {e}")
