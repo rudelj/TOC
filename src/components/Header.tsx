@@ -91,7 +91,7 @@ export const Header: React.FC<HeaderProps> = ({
           {/* Brand Section matching DSBI */}
           <div className="flex items-center space-x-3.5">
             <img
-              src="/etsi_logo.png"
+              src="./etsi_logo.png"
               alt="ETSI Logo"
               className="h-9 w-auto cursor-pointer hover:opacity-95 transition-opacity"
             />

@@ -1,7 +1,8 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { CompleteDashboardKPIs } from '../../utils/kpiEngine';
 import { FilterState, WorkItem, DeliverableType, Committee } from '../../types';
 import { KpiCard } from '../common/KpiCard';
+import { Pagination } from '../common/Pagination';
 import {
   BookmarkCheck,
   PlusCircle,
@@ -46,6 +47,12 @@ export const WorkItemsView: React.FC<WorkItemsViewProps> = ({ kpis, filter, comm
   const [statusFilter, setStatusFilter] = useState<string>('ALL');
   const [lateFilter, setLateFilter] = useState<string>('ALL');
   const [selectedWiModal, setSelectedWiModal] = useState<WorkItem | null>(null);
+  const [currentPage, setCurrentPage] = useState<number>(1);
+  const pageSize = 50;
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [searchTerm, deliverableFilter, statusFilter, lateFilter, filter.committeeId, filter.groupCategory, filter.year, filter.month]);
 
   const { workItems } = kpis;
   const selectedComm = committees?.find((c) => c.id === filter.committeeId);
@@ -367,7 +374,7 @@ export const WorkItemsView: React.FC<WorkItemsViewProps> = ({ kpis, filter, comm
                   </td>
                 </tr>
               ) : (
-                filteredWorkItems.map((wi) => {
+                filteredWorkItems.slice((currentPage - 1) * pageSize, currentPage * pageSize).map((wi) => {
                   const badgeColor = getDeliverableBadgeColor(wi.deliverableType);
 
                   return (
@@ -526,6 +533,12 @@ export const WorkItemsView: React.FC<WorkItemsViewProps> = ({ kpis, filter, comm
             </tbody>
           </table>
         </div>
+        <Pagination
+          currentPage={currentPage}
+          totalItems={filteredWorkItems.length}
+          pageSize={pageSize}
+          onPageChange={setCurrentPage}
+        />
       </div>
 
       {/* Detail Modal for Selected Work Item */}

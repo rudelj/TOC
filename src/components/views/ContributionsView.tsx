@@ -1,7 +1,12 @@
-import React, { useState } from 'react';
-import { CompleteDashboardKPIs } from '../../utils/kpiEngine';
+import React, { useState, useEffect } from 'react';
+import {
+  CompleteDashboardKPIs,
+  normalizeContributionStatus,
+  normalizeContributionType
+} from '../../utils/kpiEngine';
 import { FilterState, Contribution, ContributionStatus, ContributionType } from '../../types';
 import { KpiCard } from '../common/KpiCard';
+import { Pagination } from '../common/Pagination';
 import {
   FileText,
   CheckCircle2,
@@ -30,17 +35,26 @@ interface ContributionsViewProps {
   filter: FilterState;
 }
 
-export const ContributionsView: React.FC<ContributionsViewProps> = ({ kpis }) => {
+export const ContributionsView: React.FC<ContributionsViewProps> = ({ kpis, filter }) => {
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState<string>('ALL');
   const [typeFilter, setTypeFilter] = useState<string>('ALL');
+  const [currentPage, setCurrentPage] = useState<number>(1);
+  const pageSize = 50;
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [searchTerm, statusFilter, typeFilter, filter.committeeId, filter.groupCategory, filter.year, filter.month]);
 
   const { contributions } = kpis;
 
   const statusColors: Record<ContributionStatus, string> = {
     Approved: '#16a34a',
+    Accepted: '#16a34a',
+    Available: '#0ea5e9',
     Noted: '#0066b2',
     Revised: '#d97706',
+    Reserved: '#8b5cf6',
     Withdrawn: '#64748b',
     Postponed: '#0284c7',
     Rejected: '#dc2626'
@@ -71,8 +85,10 @@ export const ContributionsView: React.FC<ContributionsViewProps> = ({ kpis }) =>
       c.code.toLowerCase().includes(searchTerm.toLowerCase()) ||
       c.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
       c.memberName.toLowerCase().includes(searchTerm.toLowerCase());
-    const matchesStatus = statusFilter === 'ALL' || c.status === statusFilter;
-    const matchesType = typeFilter === 'ALL' || c.type === typeFilter;
+    const matchesStatus =
+      statusFilter === 'ALL' || normalizeContributionStatus(c.status) === statusFilter;
+    const matchesType =
+      typeFilter === 'ALL' || normalizeContributionType(c.type) === typeFilter;
     return matchesSearch && matchesStatus && matchesType;
   });
 
@@ -241,9 +257,11 @@ export const ContributionsView: React.FC<ContributionsViewProps> = ({ kpis }) =>
               className="text-xs border border-slate-200 rounded-lg px-2.5 py-1.5 focus:outline-none bg-white"
             >
               <option value="ALL">All Statuses</option>
-              <option value="Approved">Approved</option>
+              <option value="Approved">Approved / Accepted</option>
+              <option value="Available">Available</option>
               <option value="Noted">Noted</option>
               <option value="Revised">Revised</option>
+              <option value="Reserved">Reserved</option>
               <option value="Withdrawn">Withdrawn</option>
               <option value="Postponed">Postponed</option>
             </select>
@@ -283,7 +301,7 @@ export const ContributionsView: React.FC<ContributionsViewProps> = ({ kpis }) =>
                   </td>
                 </tr>
               ) : (
-                filteredContributions.map((c) => (
+                filteredContributions.slice((currentPage - 1) * pageSize, currentPage * pageSize).map((c) => (
                   <tr key={c.id} className="hover:bg-slate-50/80 transition-colors">
                     <td className="py-3 px-4 font-mono font-bold text-blue-900 whitespace-nowrap">
                       {c.code}
@@ -310,6 +328,12 @@ export const ContributionsView: React.FC<ContributionsViewProps> = ({ kpis }) =>
             </tbody>
           </table>
         </div>
+        <Pagination
+          currentPage={currentPage}
+          totalItems={filteredContributions.length}
+          pageSize={pageSize}
+          onPageChange={setCurrentPage}
+        />
       </div>
     </div>
   );

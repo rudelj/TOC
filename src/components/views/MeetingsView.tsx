@@ -1,7 +1,8 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { CompleteDashboardKPIs } from '../../utils/kpiEngine';
 import { FilterState, Meeting } from '../../types';
 import { KpiCard } from '../common/KpiCard';
+import { Pagination } from '../common/Pagination';
 import {
   CalendarCheck,
   Users,
@@ -32,9 +33,15 @@ interface MeetingsViewProps {
   filter: FilterState;
 }
 
-export const MeetingsView: React.FC<MeetingsViewProps> = ({ kpis }) => {
+export const MeetingsView: React.FC<MeetingsViewProps> = ({ kpis, filter }) => {
   const [searchTerm, setSearchTerm] = useState('');
   const [typeFilter, setTypeFilter] = useState<'all' | 'PL' | 'ad_hoc'>('all');
+  const [currentPage, setCurrentPage] = useState<number>(1);
+  const pageSize = 50;
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [searchTerm, typeFilter, filter.committeeId, filter.groupCategory, filter.year, filter.month]);
 
   const { meetings } = kpis;
 
@@ -259,7 +266,7 @@ export const MeetingsView: React.FC<MeetingsViewProps> = ({ kpis }) => {
                   </td>
                 </tr>
               ) : (
-                filteredList.map((m) => {
+                filteredList.slice((currentPage - 1) * pageSize, currentPage * pageSize).map((m) => {
                   const turnout = m.delegatesRegistered > 0
                     ? Math.round((m.participantsCount / m.delegatesRegistered) * 100)
                     : 0;
@@ -332,6 +339,12 @@ export const MeetingsView: React.FC<MeetingsViewProps> = ({ kpis }) => {
             </tbody>
           </table>
         </div>
+        <Pagination
+          currentPage={currentPage}
+          totalItems={filteredList.length}
+          pageSize={pageSize}
+          onPageChange={setCurrentPage}
+        />
       </div>
     </div>
   );

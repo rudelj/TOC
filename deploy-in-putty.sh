@@ -5,12 +5,16 @@
 # ==============================================================================
 set -e
 
-echo "=== [1/6] Préparation du répertoire temporaire ==="
-sudo rm -rf /tmp/toc_deploy
-mkdir -p /tmp/toc_deploy
+if [ -d "/tmp/toc_deploy/dist" ] && [ -d "/tmp/toc_deploy/backend" ]; then
+    echo "=== [1-2/6] Utilisation du bundle transféré dans /tmp/toc_deploy ==="
+else
+    echo "=== [1/6] Préparation du répertoire temporaire ==="
+    sudo rm -rf /tmp/toc_deploy
+    mkdir -p /tmp/toc_deploy
 
-echo "=== [2/6] Téléchargement du code et du build depuis GitHub ==="
-git clone --depth 1 https://github.com/rudelj/TOC.git /tmp/toc_deploy
+    echo "=== [2/6] Téléchargement du code et du build depuis GitHub ==="
+    git clone --depth 1 https://github.com/rudelj/TOC.git /tmp/toc_deploy
+fi
 
 echo "=== [3/6] Déploiement des fichiers statiques et du backend ==="
 sudo mkdir -p /var/www/html/TOC
@@ -25,6 +29,9 @@ sudo chmod -R 755 /var/www/html/TOC/
 sudo chown -R www-data:www-data /var/www/html/TOC/ 2>/dev/null || true
 
 echo "=== [4/6] Configuration du service systemd pour le backend FastAPI (port 8089) ==="
+if [ -f /etc/systemd/system/toc-api.service ]; then
+    echo "-> Service toc-api.service existant conservé (identifiants SQL préservés)."
+else
 sudo bash -c "cat << 'EOF' > /etc/systemd/system/toc-api.service
 [Unit]
 Description=ETSI Technical Officer Cockpit (TOC) Backend API (etsibase live)
@@ -34,7 +41,7 @@ After=network.target
 Type=simple
 User=www-data
 WorkingDirectory=/var/www/html/TOC
-ExecStart=/usr/bin/python3 -m uvicorn backend.app:app --host 127.0.0.1 --port 8089 --workers 2
+ExecStart=/usr/bin/python3 -m uvicorn backend.app:app --host 127.0.0.1 --port 8089 --workers 1
 Restart=always
 RestartSec=5
 Environment=DB_SERVER=172.27.2.40
@@ -43,6 +50,7 @@ Environment=DB_DRIVER=ODBC Driver 17 for SQL Server
 [Install]
 WantedBy=multi-user.target
 EOF"
+fi
 
 sudo systemctl daemon-reload
 sudo systemctl enable toc-api.service

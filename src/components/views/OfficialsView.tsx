@@ -1,7 +1,8 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { CompleteDashboardKPIs } from '../../utils/kpiEngine';
 import { FilterState, Official, Committee } from '../../types';
 import { KpiCard } from '../common/KpiCard';
+import { Pagination } from '../common/Pagination';
 import { TbLeadershipSection } from '../common/TbLeadershipSection';
 import {
   UserCheck,
@@ -36,6 +37,12 @@ export const OfficialsView: React.FC<OfficialsViewProps> = ({ kpis, filter, comm
     to: string;
   } | null>(null);
   const [copied, setCopied] = useState(false);
+  const [currentPage, setCurrentPage] = useState<number>(1);
+  const pageSize = 50;
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [filter.committeeId, filter.groupCategory, filter.year, filter.month]);
 
   const handleDraftCallEmail = (official: Official, committeeName: string) => {
     const roleLabel = official.role.replace('_', ' ');
@@ -442,7 +449,7 @@ European Telecommunications Standards Institute (ETSI)
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
-              {officials.officialsList.map((off) => {
+              {officials.officialsList.slice((currentPage - 1) * pageSize, currentPage * pageSize).map((off) => {
                 const alertInfo = officials.alerts.find((a) => a.official.id === off.id);
                 return (
                   <tr key={off.id} className="hover:bg-slate-50/80 transition-colors">
@@ -484,6 +491,12 @@ European Telecommunications Standards Institute (ETSI)
             </tbody>
           </table>
         </div>
+        <Pagination
+          currentPage={currentPage}
+          totalItems={officials.officialsList.length}
+          pageSize={pageSize}
+          onPageChange={setCurrentPage}
+        />
       </div>
     </div>
   );

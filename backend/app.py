@@ -3,6 +3,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 import re
 import logging
+import threading
 from typing import Optional, List, Dict, Any
 import datetime
 from .db import get_db_cursor, DB_SERVER
@@ -55,6 +56,49 @@ def serialize_row(val: Any) -> Any:
     if isinstance(val, (datetime.date, datetime.datetime)):
         return val.strftime("%Y-%m-%d")
     return val
+
+def get_tb_resolution_maps(cursor):
+    """
+    Build exact resolution maps from DSDB.dbo.TAB_TB:
+    - by_id: tb_id -> root committee_id (e.g. 'TC_CYBER', 'TC_ERM') by walking PARENT_TB_ID chains.
+    - by_key: tb_key1 -> root committee_id, strictly prioritizing parent body types ('TC','ISG','SDG','SC','TB').
+    """
+    cursor.execute("SELECT TB_ID, ISNULL(TB_KEY1, TB_NAME), TB_TYPE, ISNULL(PARENT_TB_ID, 0), TBS_CODE FROM DSDB.dbo.TAB_TB")
+    raw = {}
+    by_key = {}
+    parent_types = {'TC', 'ISG', 'SDG', 'SC', 'TB'}
+
+    for r in cursor.fetchall():
+        tb_id = r[0]
+        tb_key = (r[1] or '').strip()
+        tb_type = (r[2] or 'TC').strip()
+        parent_id = r[3] or 0
+        status = (r[4] or '').strip()
+        raw[tb_id] = (tb_key, tb_type, parent_id, status)
+
+    for active_pass in (True, False):
+        for tb_id, (tb_key, tb_type, parent_id, status) in raw.items():
+            if active_pass and status != 'ACTIVE':
+                continue
+            if tb_key and tb_type in parent_types and tb_key not in by_key:
+                by_key[tb_key] = f"{tb_type}_{tb_key}".replace(" ", "_")
+
+    by_id = {}
+    for tb_id in raw:
+        curr = tb_id
+        visited = set()
+        while curr in raw and curr not in visited:
+            visited.add(curr)
+            k, t, p_id, _ = raw[curr]
+            if p_id and p_id > 0 and p_id in raw and p_id != curr:
+                curr = p_id
+            else:
+                break
+        rk, rt, _, _ = raw[curr]
+        c_id = by_key.get(rk) if rt not in parent_types and rk in by_key else f"{rt}_{rk}".replace(" ", "_")
+        by_id[tb_id] = c_id
+
+    return by_id, by_key
 
 @app.get("/api/health")
 def health_check():
@@ -171,6 +215,7 @@ def get_officials(committee_id: Optional[str] = None):
             c_filter = None
 
         with get_db_cursor("DSDB") as cursor:
+            tb_by_id, tb_by_key = get_tb_resolution_maps(cursor)
             sql = """
             SELECT 
                 o.TB_ID,
@@ -200,9 +245,10 @@ def get_officials(committee_id: Optional[str] = None):
 
             officials = []
             for idx, r in enumerate(rows):
+                tb_id_val = r[0]
                 tb_type = r[2].strip() if r[2] else 'TC'
                 tb_key = r[1].strip() if r[1] else ''
-                c_id = f"{tb_type}_{tb_key}".replace(" ", "_")
+                c_id = tb_by_id.get(tb_id_val) or tb_by_key.get(tb_key) or f"{tb_type}_{tb_key}".replace(" ", "_")
 
                 if c_filter and c_filter != 'ALL' and c_id != c_filter:
                     continue
@@ -267,7 +313,7 @@ def get_officials(committee_id: Optional[str] = None):
         raise HTTPException(status_code=500, detail=str(e))
 
 @app.get("/api/work-items")
-def get_work_items(committee_id: Optional[str] = None, limit: int = 1000):
+def get_work_items(committee_id: Optional[str] = None, year: int = 2026, limit: int = 4000):
     """Retrieve full Work Programme (WPM) deliverables from DSDB.dbo.Laurent_WorkProgrammeDetail (TOP query)"""
     try:
         c_filter = str(committee_id) if committee_id and not hasattr(committee_id, 'default') else None
@@ -278,21 +324,21 @@ def get_work_items(committee_id: Optional[str] = None, limit: int = 1000):
         if c_filter and c_filter != 'ALL':
             clean_key = c_filter.split('_', 1)[-1] if '_' in c_filter else c_filter
 
-        # Build TB type mapping from DSDB
-        tb_type_map = {}
-        try:
-            with get_db_cursor("DSDB") as c:
-                c.execute("SELECT TB_KEY1, TB_TYPE FROM dbo.TAB_TB WHERE TBS_CODE = 'ACTIVE'")
-                for r in c.fetchall():
-                    if r[0] and r[1]:
-                        tb_type_map[r[0].strip()] = r[1].strip()
-        except Exception as err:
-            logger.warning(f"Could not fetch TB type map: {err}")
+        y = int(year) if year and str(year).isdigit() else 2026
 
         with get_db_cursor("DSDB") as cursor:
+            tb_by_id, tb_by_key = get_tb_resolution_maps(cursor)
+
             where_clause = "WHERE w.STOP_FLG = 'N'"
             if clean_key != 'ALL':
-                where_clause += f" AND w.TB_KEY1 = '{clean_key}'"
+                safe_key = clean_key.replace("'", "''")
+                where_clause += f" AND w.TB_KEY1 = '{safe_key}'"
+            else:
+                where_clause += (
+                    f" AND ((w.Current_Status NOT LIKE '%Published%' OR w.Current_Status IS NULL)"
+                    f" OR YEAR(w.Current_Achieve_Date) = {y}"
+                    f" OR YEAR(w.TB_Adoption_Date) = {y})"
+                )
 
             sql = f"""
             SELECT TOP ({limit})
@@ -331,8 +377,7 @@ def get_work_items(committee_id: Optional[str] = None, limit: int = 1000):
             work_items = []
             for r in rows:
                 tb_key = r[1].strip() if r[1] else ''
-                comm_type = tb_type_map.get(tb_key, 'TC')
-                c_id = f"{comm_type}_{tb_key}".replace(" ", "_")
+                c_id = tb_by_key.get(tb_key) or f"TC_{tb_key}".replace(" ", "_")
 
                 raw_status = (r[12] or '').strip()
                 raw_status_lower = raw_status.lower()
@@ -436,10 +481,11 @@ def get_work_items(committee_id: Optional[str] = None, limit: int = 1000):
         raise HTTPException(status_code=500, detail=str(e))
 
 @app.get("/api/meetings")
-def get_meetings(year: int = 2025, limit: int = 500):
+def get_meetings(year: int = 2025, limit: int = 3000):
     """Retrieve real meetings from DSDB.dbo.MEETINGS + ContributionCountByMeeting with parent committee mapping"""
     try:
         with get_db_cursor("DSDB") as cursor:
+            tb_by_id, tb_by_key = get_tb_resolution_maps(cursor)
             sql = f"""
             SELECT TOP ({limit})
                 m.MTG_ID,
@@ -468,9 +514,10 @@ def get_meetings(year: int = 2025, limit: int = 500):
 
             meetings = []
             for r in rows:
+                tb_id_val = r[1]
                 parent_type = r[3].strip() if r[3] else 'TC'
                 parent_key = r[2].strip() if r[2] else 'ALL'
-                c_id = f"{parent_type}_{parent_key}".replace(" ", "_")
+                c_id = tb_by_id.get(tb_id_val) or tb_by_key.get(parent_key) or f"{parent_type}_{parent_key}".replace(" ", "_")
 
                 subgroup_name = r[4].strip() if r[4] else ""
                 raw_title = r[5].strip() if r[5] else ""
@@ -508,6 +555,7 @@ def get_liaisons(committee_id: Optional[str] = None, year: int = 2026, limit: in
             c_filter = None
 
         with get_db_cursor("NGPPDB") as cursor:
+            tb_by_id, tb_by_key = get_tb_resolution_maps(cursor)
             sql = f"""
             SELECT TOP ({limit})
                 c.pk_Contribution,
@@ -520,7 +568,8 @@ def get_liaisons(committee_id: Optional[str] = None, year: int = 2026, limit: in
                 c.Meeting,
                 ISNULL(parent.TB_KEY1, t.TB_KEY1) as TB_KEY,
                 ISNULL(parent.TB_TYPE, t.TB_TYPE) as TB_TYPE,
-                c.Commitee
+                c.Commitee,
+                c.fk_Commitee
             FROM dbo.ViewContribution c
             LEFT JOIN DSDB.dbo.TAB_TB t ON c.fk_Commitee = t.TB_ID
             LEFT JOIN DSDB.dbo.TAB_TB parent ON t.PARENT_TB_ID = parent.TB_ID AND parent.TB_ID > 0
@@ -535,7 +584,7 @@ def get_liaisons(committee_id: Optional[str] = None, year: int = 2026, limit: in
             for r in rows:
                 tb_key = r[8].strip() if r[8] else (r[10].strip() if r[10] else '')
                 tb_type = r[9].strip() if r[9] else 'TC'
-                c_id = f"{tb_type}_{tb_key}".replace(" ", "_")
+                c_id = tb_by_id.get(r[11]) or tb_by_key.get(tb_key) or f"{tb_type}_{tb_key}".replace(" ", "_")
 
                 if c_filter and c_filter != 'ALL' and c_id != c_filter:
                     continue
@@ -578,6 +627,7 @@ def get_contributions(committee_id: Optional[str] = None, year: int = 2026, limi
             c_filter = None
 
         with get_db_cursor("NGPPDB") as cursor:
+            tb_by_id, tb_by_key = get_tb_resolution_maps(cursor)
             sql = f"""
             SELECT TOP ({limit})
                 c.pk_Contribution,
@@ -591,7 +641,8 @@ def get_contributions(committee_id: Optional[str] = None, year: int = 2026, limi
                 c.Meeting,
                 ISNULL(parent.TB_KEY1, t.TB_KEY1) as TB_KEY,
                 ISNULL(parent.TB_TYPE, t.TB_TYPE) as TB_TYPE,
-                c.Commitee
+                c.Commitee,
+                c.fk_Commitee
             FROM dbo.ViewContribution c
             LEFT JOIN DSDB.dbo.TAB_TB t ON c.fk_Commitee = t.TB_ID
             LEFT JOIN DSDB.dbo.TAB_TB parent ON t.PARENT_TB_ID = parent.TB_ID AND parent.TB_ID > 0
@@ -605,7 +656,7 @@ def get_contributions(committee_id: Optional[str] = None, year: int = 2026, limi
             for r in rows:
                 tb_key = r[9].strip() if r[9] else (r[11].strip() if r[11] else '')
                 tb_type = r[10].strip() if r[10] else 'TC'
-                c_id = f"{tb_type}_{tb_key}".replace(" ", "_")
+                c_id = tb_by_id.get(r[12]) or tb_by_key.get(tb_key) or f"{tb_type}_{tb_key}".replace(" ", "_")
 
                 if c_filter and c_filter != 'ALL' and c_id != c_filter:
                     continue
@@ -648,6 +699,7 @@ def get_members(committee_id: Optional[str] = None, limit: int = 1000):
         # 1. First fetch active members from DSDB.dbo.ABC_TB_MEMBER + ORGANISATION
         try:
             with get_db_cursor("DSDB") as cursor:
+                tb_by_id, tb_by_key = get_tb_resolution_maps(cursor)
                 sql = f"""
                 SELECT DISTINCT TOP ({limit})
                     o.ORGA_ID,
@@ -657,7 +709,8 @@ def get_members(committee_id: Optional[str] = None, limit: int = 1000):
                     ISNULL(parent.TB_KEY1, t.TB_KEY1) as TB_KEY,
                     ISNULL(parent.TB_TYPE, t.TB_TYPE) as TB_TYPE,
                     ISNULL(o.MEMBER_START_DATE, m.START_DATE) as JoinedDate,
-                    o.MEMBER_END_DATE as LeftDate
+                    o.MEMBER_END_DATE as LeftDate,
+                    m.TB_ID
                 FROM DSDB.dbo.ABC_TB_MEMBER m
                 INNER JOIN DSDB.dbo.Person_View p ON m.PERSON_ID = p.Person_ID
                 INNER JOIN DSDB.dbo.ORGANISATION o ON p.ORGA_ID = o.ORGA_ID
@@ -670,7 +723,7 @@ def get_members(committee_id: Optional[str] = None, limit: int = 1000):
                 for r in cursor.fetchall():
                     tb_key = r[4].strip() if r[4] else ''
                     tb_type = r[5].strip() if r[5] else 'TC'
-                    c_id = f"{tb_type}_{tb_key}".replace(" ", "_")
+                    c_id = tb_by_id.get(r[8]) or tb_by_key.get(tb_key) or f"{tb_type}_{tb_key}".replace(" ", "_")
 
                     if c_filter and c_filter != 'ALL' and c_id != c_filter:
                         continue
@@ -701,6 +754,7 @@ def get_members(committee_id: Optional[str] = None, limit: int = 1000):
         # 2. Also ensure active contributing companies in NGPPDB are represented as members
         try:
             with get_db_cursor("NGPPDB") as cursor:
+                tb_by_id, tb_by_key = get_tb_resolution_maps(cursor)
                 sql2 = f"""
                 SELECT DISTINCT TOP 500
                     c.ContributionSource,
@@ -717,7 +771,7 @@ def get_members(committee_id: Optional[str] = None, limit: int = 1000):
                 for r in cursor.fetchall():
                     tb_key = r[1].strip() if r[1] else ''
                     tb_type = r[2].strip() if r[2] else 'TC'
-                    c_id = f"{tb_type}_{tb_key}".replace(" ", "_")
+                    c_id = tb_by_key.get(tb_key) or f"{tb_type}_{tb_key}".replace(" ", "_")
 
                     if c_filter and c_filter != 'ALL' and c_id != c_filter:
                         continue
@@ -765,11 +819,11 @@ def get_live_bundle(year: int = 2026):
     try:
         committees = get_committees()
         officials = get_officials()
-        work_items = get_work_items(limit=500)
-        meetings = get_meetings(year=y, limit=500)
-        liaisons = get_liaisons(year=y, limit=1000)
-        contributions = get_contributions(year=y, limit=1500)
-        members = get_members(limit=1000)
+        work_items = get_work_items(year=y, limit=4000)
+        meetings = get_meetings(year=y, limit=3000)
+        liaisons = get_liaisons(year=y, limit=1500)
+        contributions = get_contributions(year=y, limit=2500)
+        members = get_members(limit=1500)
 
         bundle = {
             "source": "etsibase (Live SQL Server)",
@@ -793,4 +847,13 @@ def get_live_bundle(year: int = 2026):
         if y in _bundle_cache:
             return _bundle_cache[y]
         return JSONResponse(status_code=500, content={"connected": False, "error": str(e)})
+
+@app.on_event("startup")
+def prewarm_cache():
+    def _warm():
+        try:
+            get_live_bundle(datetime.datetime.now().year)
+        except Exception as e:
+            logger.warning(f"Startup cache prewarm skipped: {e}")
+    threading.Thread(target=_warm, daemon=True).start()
 

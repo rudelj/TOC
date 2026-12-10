@@ -1,7 +1,8 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { CompleteDashboardKPIs } from '../../utils/kpiEngine';
 import { FilterState, LiaisonStatement, LiaisonDirection } from '../../types';
 import { KpiCard } from '../common/KpiCard';
+import { Pagination } from '../common/Pagination';
 import {
   Share2,
   ArrowDownLeft,
@@ -27,9 +28,15 @@ interface ExternalRelationsViewProps {
   filter: FilterState;
 }
 
-export const ExternalRelationsView: React.FC<ExternalRelationsViewProps> = ({ kpis }) => {
+export const ExternalRelationsView: React.FC<ExternalRelationsViewProps> = ({ kpis, filter }) => {
   const [searchTerm, setSearchTerm] = useState('');
   const [directionFilter, setDirectionFilter] = useState<'ALL' | LiaisonDirection>('ALL');
+  const [currentPage, setCurrentPage] = useState<number>(1);
+  const pageSize = 50;
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [searchTerm, directionFilter, filter.committeeId, filter.groupCategory, filter.year, filter.month]);
 
   const { externalRelations } = kpis;
 
@@ -191,7 +198,7 @@ export const ExternalRelationsView: React.FC<ExternalRelationsViewProps> = ({ kp
                   </td>
                 </tr>
               ) : (
-                filteredLiaisons.map((ls) => {
+                filteredLiaisons.slice((currentPage - 1) * pageSize, currentPage * pageSize).map((ls) => {
                   const statusNormalized = ls.status.toLowerCase();
                   let statusBadgeClass = 'bg-blue-100 text-blue-800';
                   if (statusNormalized.includes('accepted') || statusNormalized.includes('available') || statusNormalized.includes('closed') || statusNormalized.includes('answered')) {
@@ -246,6 +253,12 @@ export const ExternalRelationsView: React.FC<ExternalRelationsViewProps> = ({ kp
             </tbody>
           </table>
         </div>
+        <Pagination
+          currentPage={currentPage}
+          totalItems={filteredLiaisons.length}
+          pageSize={pageSize}
+          onPageChange={setCurrentPage}
+        />
       </div>
     </div>
   );

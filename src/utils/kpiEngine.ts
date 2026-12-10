@@ -137,6 +137,32 @@ const MONTH_NAMES = [
   'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'
 ];
 
+export function normalizeContributionStatus(status: string): string {
+  const s = (status || '').trim().toLowerCase();
+  if (s === 'accepted' || s === 'approved') return 'Approved';
+  if (s === 'noted') return 'Noted';
+  if (s === 'revised') return 'Revised';
+  if (s === 'withdrawn') return 'Withdrawn';
+  if (s === 'postponed') return 'Postponed';
+  if (s === 'rejected') return 'Rejected';
+  if (s === 'available') return 'Available';
+  if (s === 'reserved') return 'Reserved';
+  return status || 'Available';
+}
+
+export function normalizeContributionType(
+  type: string
+): 'nWI' | 'draft_WI' | 'discussion' | 'LS' | 'other' {
+  const t = (type || '').trim().toLowerCase();
+  if (t === 'nwi' || t.includes('new work')) return 'nWI';
+  if (t.includes('draft') || t === 'cr' || t === 'draft_wi') return 'draft_WI';
+  if (t.startsWith('ls') || t.includes('liaison')) return 'LS';
+  if (t === 'discussion' || t === 'agenda' || t === 'report' || t === 'boardcontribution') {
+    return 'discussion';
+  }
+  return 'other';
+}
+
 export function getFilterPeriodBounds(filter: FilterState): { start: Date; end: Date } {
   if (filter.month === 0) {
     // Entire year: Jan 1 00:00:00 to Dec 31 23:59:59
@@ -333,8 +359,10 @@ export function computeDashboardKPIs(
   // 4. CONTRIBUTIONS KPIs (Discrete events in period)
   const byStatus: Record<ContributionStatus, number> = {
     Approved: 0,
+    Available: 0,
     Noted: 0,
     Revised: 0,
+    Reserved: 0,
     Withdrawn: 0,
     Postponed: 0,
     Rejected: 0
@@ -349,8 +377,10 @@ export function computeDashboardKPIs(
   };
 
   filteredContributions.forEach((c) => {
-    if (byStatus[c.status] !== undefined) byStatus[c.status]++;
-    if (byType[c.type] !== undefined) byType[c.type]++;
+    const normStatus = normalizeContributionStatus(c.status);
+    byStatus[normStatus] = (byStatus[normStatus] || 0) + 1;
+    const normType = normalizeContributionType(c.type);
+    byType[normType] = (byType[normType] || 0) + 1;
   });
 
   const approvalRate = filteredContributions.length > 0
