@@ -21,17 +21,20 @@ sudo mkdir -p /var/www/html/TOC
 sudo rm -rf /var/www/html/TOC/*
 sudo cp -r /tmp/toc_deploy/dist/* /var/www/html/TOC/
 
-# Copie du backend Python
+# Copie du backend Python (dans /var/www/html/TOC/backend et /opt/etsi-toc/backend si présent)
 sudo mkdir -p /var/www/html/TOC/backend
 sudo cp -r /tmp/toc_deploy/backend/* /var/www/html/TOC/backend/
+if [ -d "/opt/etsi-toc/backend" ]; then
+    echo "-> Mise à jour du backend dans /opt/etsi-toc/backend..."
+    sudo cp -r /tmp/toc_deploy/backend/* /opt/etsi-toc/backend/
+fi
 
 sudo chmod -R 755 /var/www/html/TOC/
 sudo chown -R www-data:www-data /var/www/html/TOC/ 2>/dev/null || true
 
-echo "=== [4/6] Configuration du service systemd pour le backend FastAPI (port 8095) ==="
+echo "=== [4/6] Configuration du service systemd pour le backend FastAPI (port 8090) ==="
 if [ -f /etc/systemd/system/toc-api.service ]; then
-    echo "-> Service toc-api.service existant conservé (identifiants SQL préservés)."
-    sudo sed -i 's/--port 8089/--port 8095/g' /etc/systemd/system/toc-api.service
+    echo "-> Service toc-api.service existant conservé (port 8090 & identifiants SQL préservés)."
 else
 sudo bash -c "cat << 'EOF' > /etc/systemd/system/toc-api.service
 [Unit]
@@ -42,7 +45,7 @@ After=network.target
 Type=simple
 User=www-data
 WorkingDirectory=/var/www/html/TOC
-ExecStart=/usr/bin/python3 -m uvicorn backend.app:app --host 127.0.0.1 --port 8095 --workers 1
+ExecStart=/usr/bin/python3 -m uvicorn backend.app:app --host 127.0.0.1 --port 8090 --workers 1
 Restart=always
 RestartSec=5
 Environment=DB_SERVER=172.27.2.40
@@ -78,11 +81,11 @@ sudo mkdir -p /etc/nginx/locations.d
 sudo bash -c "cat << 'EOF' > /etc/nginx/locations.d/tnm.TOC.location
 # --- Restriction IP ETSI Technical Officer Cockpit (Calqué sur DS) ---
 
-# Backend API proxy vers uvicorn/FastAPI (port dédié 8095, distinct d'etsi-foresight sur 8089)
+# Backend API proxy vers uvicorn/FastAPI (port dédié 8090 = toc-api.service)
 location ^~ /TOC/api/ {
 $IP_RULES
 
-    proxy_pass http://127.0.0.1:8095/api/;
+    proxy_pass http://127.0.0.1:8090/api/;
     proxy_set_header Host \$host;
     proxy_set_header X-Real-IP \$remote_addr;
     proxy_set_header X-Forwarded-For \$proxy_add_x_forwarded_for;
