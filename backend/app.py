@@ -581,7 +581,12 @@ def get_liaisons(committee_id: Optional[str] = None, year: int = 2026, limit: in
             rows = cursor.fetchall()
 
             liaisons = []
+            seen_ls_pks = set()
             for r in rows:
+                pk_id = r[0]
+                if pk_id in seen_ls_pks:
+                    continue
+                seen_ls_pks.add(pk_id)
                 tb_key = r[8].strip() if r[8] else (r[10].strip() if r[10] else '')
                 tb_type = r[9].strip() if r[9] else 'TC'
                 c_id = tb_by_id.get(r[11]) or tb_by_key.get(tb_key) or f"{tb_type}_{tb_key}".replace(" ", "_")
@@ -653,7 +658,12 @@ def get_contributions(committee_id: Optional[str] = None, year: int = 2026, limi
             rows = cursor.fetchall()
 
             contributions = []
+            seen_contrib_pks = set()
             for r in rows:
+                pk_id = r[0]
+                if pk_id in seen_contrib_pks:
+                    continue
+                seen_contrib_pks.add(pk_id)
                 tb_key = r[9].strip() if r[9] else (r[11].strip() if r[11] else '')
                 tb_type = r[10].strip() if r[10] else 'TC'
                 c_id = tb_by_id.get(r[12]) or tb_by_key.get(tb_key) or f"{tb_type}_{tb_key}".replace(" ", "_")

@@ -1,7 +1,8 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { CompleteDashboardKPIs } from '../../utils/kpiEngine';
 import { FilterState, Member } from '../../types';
 import { KpiCard } from '../common/KpiCard';
+import { Pagination } from '../common/Pagination';
 import {
   Users,
   UserPlus,
@@ -28,9 +29,15 @@ interface MembersViewProps {
   filter: FilterState;
 }
 
-export const MembersView: React.FC<MembersViewProps> = ({ kpis }) => {
+export const MembersView: React.FC<MembersViewProps> = ({ kpis, filter }) => {
   const [searchTerm, setSearchTerm] = useState('');
+  const [currentPage, setCurrentPage] = useState<number>(1);
+  const pageSize = 50;
   const { members } = kpis;
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [searchTerm, filter.committeeId, filter.groupCategory, filter.year, filter.month]);
 
   const filteredContributors = members.allContributors.filter((m) =>
     m.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -216,40 +223,43 @@ export const MembersView: React.FC<MembersViewProps> = ({ kpis }) => {
         </div>
       </div>
 
-      {/* Complete Member Contributions Table */}
-      <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
-        <div className="p-5 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      {/* Complete Member Contributions Table matching DS .table-card */}
+      <div className="ds-table-card">
+        <div className="ds-table-header-bar">
           <div>
-            <h3 className="text-base font-bold text-slate-900">All Contributing Members</h3>
-            <p className="text-xs text-slate-500">
-              Contribution count and proportion across the active committee
-            </p>
+            <h3 className="text-[0.95rem] font-bold text-[#1f2937] flex items-center gap-2">
+              <span>All Contributing Members</span>
+              <span className="text-[0.8rem] font-medium text-[#64748b]">
+                ({filteredContributors.length} result{filteredContributors.length > 1 ? 's' : ''})
+              </span>
+            </h3>
           </div>
           <div className="relative">
-            <Search className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
+            <Search className="w-3.5 h-3.5 text-[#94a3b8] absolute left-2.5 top-2.5" />
             <input
               type="text"
-              placeholder="Search member name or acronym..."
+              data-ds-search="true"
+              placeholder="Search member name or acronym (/)..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              className="pl-9 pr-3 py-1.5 text-xs border border-slate-200 rounded-lg focus:outline-none focus:ring-1 focus:ring-blue-500 w-56"
+              className="ds-input !pl-8 !py-1.5 !text-xs !w-60"
             />
           </div>
         </div>
 
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs">
-            <thead className="bg-slate-50 text-slate-600 font-semibold border-b border-slate-200">
+        <div className="overflow-x-auto max-h-[calc(100vh-280px)]">
+          <table className="ds-etsi-table">
+            <thead>
               <tr>
-                <th className="py-3 px-4 w-12 text-center">Rank</th>
-                <th className="py-3 px-4">Member Organization</th>
-                <th className="py-3 px-4">Acronym</th>
-                <th className="py-3 px-4 text-right">Contributions Submitted</th>
-                <th className="py-3 px-4 text-right">% of Total Output</th>
-                <th className="py-3 px-4">Activity Indicator</th>
+                <th className="w-12 text-center">Rank</th>
+                <th>Member Organization</th>
+                <th>Acronym</th>
+                <th className="text-right">Contributions Submitted</th>
+                <th className="text-right">% of Total Output</th>
+                <th>Activity Indicator</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
+            <tbody>
               {filteredContributors.length === 0 ? (
                 <tr>
                   <td colSpan={6} className="py-8 text-center text-slate-400">
@@ -257,21 +267,23 @@ export const MembersView: React.FC<MembersViewProps> = ({ kpis }) => {
                   </td>
                 </tr>
               ) : (
-                filteredContributors.map((c, idx) => (
-                  <tr key={c.memberId} className="hover:bg-slate-50/80 transition-colors">
-                    <td className="py-3 px-4 text-center font-bold text-slate-500">{idx + 1}</td>
-                    <td className="py-3 px-4 font-bold text-slate-900">{c.name}</td>
-                    <td className="py-3 px-4 text-slate-600">{c.acronym}</td>
-                    <td className="py-3 px-4 text-right font-bold text-blue-900">
+                filteredContributors.slice((currentPage - 1) * pageSize, currentPage * pageSize).map((c, idx) => (
+                  <tr key={c.memberId}>
+                    <td className="text-center font-bold text-slate-500">
+                      {(currentPage - 1) * pageSize + idx + 1}
+                    </td>
+                    <td className="font-semibold text-[#0066b2]">{c.name}</td>
+                    <td className="text-slate-600">{c.acronym}</td>
+                    <td className="text-right font-bold text-[#003764]">
                       {c.contributionsCount}
                     </td>
-                    <td className="py-3 px-4 text-right font-semibold text-slate-700">
+                    <td className="text-right font-semibold text-slate-700">
                       {c.percentageOfTotal}%
                     </td>
-                    <td className="py-3 px-4">
+                    <td>
                       <div className="w-32 bg-slate-100 rounded-full h-2 overflow-hidden">
                         <div
-                          className="bg-blue-600 h-2 rounded-full"
+                          className="bg-[#0066b2] h-2 rounded-full"
                           style={{ width: `${Math.min(c.percentageOfTotal * 3, 100)}%` }}
                         ></div>
                       </div>
@@ -282,6 +294,12 @@ export const MembersView: React.FC<MembersViewProps> = ({ kpis }) => {
             </tbody>
           </table>
         </div>
+        <Pagination
+          currentPage={currentPage}
+          totalItems={filteredContributors.length}
+          pageSize={pageSize}
+          onPageChange={setCurrentPage}
+        />
       </div>
     </div>
   );

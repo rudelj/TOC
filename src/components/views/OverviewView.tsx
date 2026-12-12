@@ -60,44 +60,48 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
 
   return (
     <div className="space-y-6">
-      {/* Scope Banner - DSBI Navy to Blue Gradient */}
-      <div className="bg-gradient-to-r from-[#003764] to-[#005a9c] text-white rounded-xl p-5 shadow-sm border border-[#002b4d]">
+      {/* Executive Hero Banner matching tnm.etsi.org/ds */}
+      <div className="bg-gradient-to-br from-[#0f172a] via-[#003764] to-[#005a9c] text-white rounded-[8px] p-5 shadow-[0_4px_6px_-1px_rgba(0,0,0,0.06),0_2px_4px_-1px_rgba(0,0,0,0.03)] border border-[#1e293b]">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div>
-            <div className="flex items-center space-x-2 text-[#38bdf8] text-xs font-semibold uppercase tracking-wider">
+            <div className="flex items-center space-x-2 text-[#38bdf8] text-[0.72rem] font-bold uppercase tracking-[0.06em]">
+              <span className="w-2 h-2 rounded-full bg-[#38bdf8] inline-block" />
               <span>Technical Body Cockpit</span>
               <span>•</span>
               <span>{periodLabel}</span>
             </div>
-            <h2 className="text-xl font-bold mt-1 tracking-tight text-white">{committeeTitle}</h2>
+            <h2 className="text-[1.35rem] font-bold mt-1 tracking-tight text-white">{committeeTitle}</h2>
             {selectedCommitteeObj ? (
-              <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs text-[#e0f2fe]/90 mt-2">
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs text-[#cbd5e1] mt-2">
                 <span>{selectedCommitteeObj.description}</span>
-                <span className="hidden sm:inline text-white/40">•</span>
-                <span className="inline-flex items-center space-x-1.5 bg-white/20 backdrop-blur-xs px-2.5 py-0.5 rounded-full text-white font-medium border border-white/20 shadow-xs">
+                <span className="hidden sm:inline text-white/30">•</span>
+                <span className="inline-flex items-center space-x-1.5 bg-white/12 backdrop-blur-xs px-2.5 py-0.5 rounded-full text-white font-medium border border-white/20">
                   <UserCheck className="w-3.5 h-3.5 text-[#38bdf8]" />
                   <span>Lead Technical Officer: <strong className="text-white font-bold">{selectedCommitteeObj.leadTechnicalOfficer}</strong></span>
                 </span>
               </div>
             ) : (
-              <p className="text-xs text-[#e0f2fe]/90 mt-1 max-w-3xl">
+              <p className="text-xs text-[#cbd5e1] mt-1 max-w-3xl">
                 Consolidated governance overview of all active ETSI Technical Bodies and Working Groups supervised by the ETSI Secretariat.
               </p>
             )}
           </div>
-          <div className="flex items-center space-x-3 bg-white/10 backdrop-blur-sm px-4 py-2 rounded-lg border border-white/15">
+          <div
+            onClick={() => onNavigateTab('workItems')}
+            className="flex items-center space-x-3 bg-white/10 hover:bg-white/15 transition-colors backdrop-blur-sm px-4 py-2.5 rounded-[8px] border border-white/15 cursor-pointer shrink-0"
+          >
             <ShieldCheck className="w-5 h-5 text-[#38bdf8]" />
             <div className="text-right">
-              <div className="text-[11px] text-[#e0f2fe] font-medium">Active Deliverables</div>
+              <div className="text-[11px] text-[#cbd5e1] font-medium">Active Deliverables</div>
               <div className="text-base font-bold text-white">
-                {kpis.workItems.totalActiveWIs} In Pipeline
+                {kpis.workItems.totalActiveWIs} In Pipeline →
               </div>
             </div>
           </div>
         </div>
       </div>
 
-      {/* KPI Grid */}
+      {/* KPI Grid (clickable cards matching DS .stat-card) */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4">
         <KpiCard
           title="Meetings"
@@ -105,6 +109,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
           subtitle={`${kpis.meetings.totalParticipants} attendees (${kpis.meetings.participationRatio}% turnout)`}
           icon={CalendarCheck}
           color="blue"
+          onClick={() => onNavigateTab('meetings')}
           badge={{
             text: `${kpis.meetings.plenaryCount} PL / ${kpis.meetings.adHocCount} Ad-hoc`,
             variant: 'info'
@@ -117,6 +122,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
           subtitle={`${kpis.contributions.approvalRate}% approved rate`}
           icon={FileText}
           color="green"
+          onClick={() => onNavigateTab('contributions')}
           badge={{
             text: `${kpis.meetings.contributionsSubmitted} Net Submitted`,
             variant: 'success'
@@ -129,6 +135,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
           subtitle={`${kpis.workItems.newWIsCount} new, ${kpis.workItems.publicationsCount} published`}
           icon={BookmarkCheck}
           color="purple"
+          onClick={() => onNavigateTab('workItems')}
           badge={{
             text: `${kpis.workItems.stoppedWIsCount} stopped`,
             variant: kpis.workItems.stoppedWIsCount > 0 ? 'warning' : 'info'
@@ -141,6 +148,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
           subtitle="Target vs achieved date"
           icon={Clock}
           color={kpis.workItems.milestoneAverageDelayDays > 20 ? 'red' : 'amber'}
+          onClick={() => onNavigateTab('workItems')}
           badge={{
             text: kpis.workItems.milestoneAverageDelayDays > 20 ? 'High Delay' : 'On Track',
             variant: kpis.workItems.milestoneAverageDelayDays > 20 ? 'danger' : 'warning'
@@ -153,6 +161,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
           subtitle={`${kpis.officials.urgentCandidatureNeededCount} mandate alerts`}
           icon={UserCheck}
           color={kpis.officials.urgentCandidatureNeededCount > 0 ? 'red' : 'blue'}
+          onClick={() => onNavigateTab('officials')}
           badge={
             kpis.officials.urgentCandidatureNeededCount > 0
               ? { text: 'Call to Launch', variant: 'danger' }
@@ -166,6 +175,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
           subtitle={`${kpis.externalRelations.lsInCount} IN / ${kpis.externalRelations.lsOutCount} OUT`}
           icon={Share2}
           color="slate"
+          onClick={() => onNavigateTab('externalRelations')}
           badge={{
             text: 'Liaison Statements',
             variant: 'info'
@@ -235,19 +245,19 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
       {/* Main Charts: Yearly / Monthly Activity Evolution */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Evolution Chart across the 12 months */}
-        <div className="lg:col-span-2 bg-white rounded-xl border border-slate-200 p-5 shadow-sm">
+        <div className="lg:col-span-2 bg-white rounded-[8px] border border-[#dbe2ea] p-5 shadow-[0_1px_2px_rgba(0,0,0,0.04)]">
           <div className="flex items-center justify-between mb-4">
             <div>
-              <h3 className="text-base font-bold text-slate-900">
+              <h3 className="text-[0.96rem] font-bold text-[#1f2937]">
                 Activity Trends & Volume ({filter.year})
               </h3>
-              <p className="text-xs text-slate-500">
+              <p className="text-xs text-[#64748b]">
                 Monthly distribution of meetings, contributions, and participants
               </p>
             </div>
             <div className="flex items-center space-x-2 text-xs">
               <span className="flex items-center space-x-1">
-                <span className="w-2.5 h-2.5 bg-[#0066b2] rounded-sm"></span>
+                <span className="w-2.5 h-2.5 bg-[#003764] rounded-sm"></span>
                 <span>Contributions</span>
               </span>
               <span className="flex items-center space-x-1">
@@ -255,7 +265,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
                 <span>Participants</span>
               </span>
               <span className="flex items-center space-x-1">
-                <span className="w-2.5 h-2.5 bg-[#0284c7] rounded-sm"></span>
+                <span className="w-2.5 h-2.5 bg-[#009fe3] rounded-sm"></span>
                 <span>Meetings</span>
               </span>
             </div>
@@ -272,13 +282,13 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
                   contentStyle={{
                     backgroundColor: '#ffffff',
                     borderRadius: '8px',
-                    borderColor: '#cbd5e1',
+                    borderColor: '#dbe2ea',
                     fontSize: '12px'
                   }}
                 />
                 <Legend wrapperStyle={{ fontSize: '11px', paddingTop: '10px' }} />
-                <Bar yAxisId="left" dataKey="contributions" name="Contributions" fill="#0066b2" radius={[3, 3, 0, 0]} />
-                <Bar yAxisId="left" dataKey="meetingsCount" name="Meetings" fill="#0284c7" radius={[3, 3, 0, 0]} />
+                <Bar yAxisId="left" dataKey="contributions" name="Contributions" fill="#003764" radius={[3, 3, 0, 0]} />
+                <Bar yAxisId="left" dataKey="meetingsCount" name="Meetings" fill="#009fe3" radius={[3, 3, 0, 0]} />
                 <Line yAxisId="right" type="monotone" dataKey="participants" name="Participants" stroke="#16a34a" strokeWidth={2} dot={{ r: 3 }} />
               </BarChart>
             </ResponsiveContainer>
@@ -286,7 +296,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
         </div>
 
         {/* Deliverables & Publications Distribution */}
-        <div className="bg-white rounded-xl border border-slate-200 p-5 shadow-sm flex flex-col justify-between">
+        <div className="bg-white rounded-[8px] border border-[#dbe2ea] p-5 shadow-[0_1px_2px_rgba(0,0,0,0.04)] flex flex-col justify-between">
           <div>
             <h3 className="text-base font-bold text-slate-900">Active Deliverable Breakdown</h3>
             <p className="text-xs text-slate-500 mb-4">Distribution by ETSI document standard type</p>
@@ -336,7 +346,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
       {/* Highlights: Top Contributors & External Relations Flow */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         {/* Top 5 Contributors Card */}
-        <div className="bg-white rounded-xl border border-slate-200 p-5 shadow-sm">
+        <div className="bg-white rounded-[8px] border border-[#dbe2ea] p-5 shadow-[0_1px_2px_rgba(0,0,0,0.04)]">
           <div className="flex items-center justify-between mb-4">
             <div>
               <h3 className="text-base font-bold text-slate-900">Top 5 Member Contributors</h3>
@@ -380,7 +390,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
         </div>
 
         {/* External Relations: Liaison Flow */}
-        <div className="bg-white rounded-xl border border-slate-200 p-5 shadow-sm">
+        <div className="bg-white rounded-[8px] border border-[#dbe2ea] p-5 shadow-[0_1px_2px_rgba(0,0,0,0.04)]">
           <div className="flex items-center justify-between mb-4">
             <div>
               <h3 className="text-base font-bold text-slate-900">Liaison Statements (LS) Exchange</h3>

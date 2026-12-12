@@ -137,60 +137,63 @@ export const ExternalRelationsView: React.FC<ExternalRelationsViewProps> = ({ kp
               />
               <Tooltip />
               <Legend wrapperStyle={{ fontSize: '11px', paddingTop: '10px' }} />
-              <Bar dataKey="lsIn" name="Incoming (LS IN)" fill="#0284c7" radius={[0, 3, 3, 0]} />
-              <Bar dataKey="lsOut" name="Outgoing (LS OUT)" fill="#0066b2" radius={[0, 3, 3, 0]} />
+              <Bar dataKey="lsIn" name="Incoming (LS IN)" fill="#009fe3" radius={[0, 3, 3, 0]} />
+              <Bar dataKey="lsOut" name="Outgoing (LS OUT)" fill="#003764" radius={[0, 3, 3, 0]} />
             </BarChart>
           </ResponsiveContainer>
         </div>
       </div>
 
-      {/* Liaison Statements Table */}
-      <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
-        <div className="p-5 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      {/* Liaison Statements Table matching DS .table-card */}
+      <div className="ds-table-card">
+        <div className="ds-table-header-bar">
           <div>
-            <h3 className="text-base font-bold text-slate-900">Liaison Statements Registry</h3>
-            <p className="text-xs text-slate-500">
-              Complete history of transmitted and received liaison communications
-            </p>
+            <h3 className="text-[0.95rem] font-bold text-[#1f2937] flex items-center gap-2">
+              <span>Liaison Statements Registry</span>
+              <span className="text-[0.8rem] font-medium text-[#64748b]">
+                ({filteredLiaisons.length} result{filteredLiaisons.length > 1 ? 's' : ''})
+              </span>
+            </h3>
           </div>
 
-          <div className="flex flex-wrap items-center gap-3">
+          <div className="flex flex-wrap items-center gap-2">
             <div className="relative">
-              <Search className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
+              <Search className="w-3.5 h-3.5 text-[#94a3b8] absolute left-2.5 top-2.5" />
               <input
                 type="text"
-                placeholder="Search partner or subject..."
+                data-ds-search="true"
+                placeholder="Search partner or subject (/)..."
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
-                className="pl-9 pr-3 py-1.5 text-xs border border-slate-200 rounded-lg focus:outline-none focus:ring-1 focus:ring-blue-500 w-52"
+                className="ds-input !pl-8 !py-1.5 !text-xs !w-56"
               />
             </div>
 
             <select
               value={directionFilter}
               onChange={(e) => setDirectionFilter(e.target.value as any)}
-              className="text-xs border border-slate-200 rounded-lg px-2.5 py-1.5 focus:outline-none bg-white"
+              className="ds-input !w-auto !py-1.5 !text-xs cursor-pointer"
             >
-              <option value="ALL">All Directions (IN & OUT)</option>
+              <option value="ALL">All Directions (IN &amp; OUT)</option>
               <option value="IN">Incoming Only (LS IN)</option>
               <option value="OUT">Outgoing Only (LS OUT)</option>
             </select>
           </div>
         </div>
 
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs">
-            <thead className="bg-slate-50 text-slate-600 font-semibold border-b border-slate-200">
+        <div className="overflow-x-auto max-h-[calc(100vh-280px)]">
+          <table className="ds-etsi-table">
+            <thead>
               <tr>
-                <th className="py-3 px-4 w-28">Direction</th>
-                <th className="py-3 px-4">Document / TDoc</th>
-                <th className="py-3 px-4">Date</th>
-                <th className="py-3 px-4">Partner SDO / Body</th>
-                <th className="py-3 px-4">Subject</th>
-                <th className="py-3 px-4 text-center">Status</th>
+                <th className="w-28">Direction</th>
+                <th>Document / TDoc</th>
+                <th>Date</th>
+                <th>Partner SDO / Body</th>
+                <th>Subject</th>
+                <th className="text-center">Status</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
+            <tbody>
               {filteredLiaisons.length === 0 ? (
                 <tr>
                   <td colSpan={6} className="py-8 text-center text-slate-400">

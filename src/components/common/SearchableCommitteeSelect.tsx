@@ -146,31 +146,35 @@ export const SearchableCommitteeSelect: React.FC<SearchableCommitteeSelectProps>
 
   return (
     <div className="relative" ref={containerRef} onKeyDown={handleKeyDown}>
-      {/* Trigger Button */}
+      {/* Trigger Button matching DS .input-text */}
       <button
         type="button"
         onClick={() => setIsOpen(!isOpen)}
-        className="flex items-center space-x-1.5 bg-[#f8fafc] rounded-md px-2.5 py-1 border border-[#dbe2ea] hover:border-[#0066b2] transition-colors focus:outline-none focus:ring-1 focus:ring-[#0066b2] text-left cursor-pointer"
+        className="w-full flex items-center justify-between gap-2 bg-white rounded-[4px] px-3 py-[6px] border border-[#dbe2ea] hover:border-[#0066b2] transition-colors focus:outline-none focus:border-[#0066b2] focus:shadow-[0_0_0_3px_rgba(0,102,178,0.12)] text-left cursor-pointer"
         title="Click or press Enter to search by initials or name"
       >
-        <Building2 className="w-3.5 h-3.5 text-[#0066b2] shrink-0" />
-        <span className="text-xs font-semibold text-[#1f2937] max-w-[200px] sm:max-w-[240px] truncate">
-          {getScopeLabel()}
-        </span>
-        {selectedCommittee && (
-          <span
-            className={`text-[9px] font-bold px-1.5 py-0.2 rounded border ${getCategoryBadgeColor(
-              selectedCommittee.type
-            )} shrink-0`}
-          >
-            {selectedCommittee.type}
+        <div className="flex items-center space-x-2 min-w-0">
+          <Building2 className="w-3.5 h-3.5 text-[#0066b2] shrink-0" />
+          <span className="text-[0.82rem] font-semibold text-[#1f2937] truncate">
+            {getScopeLabel()}
           </span>
-        )}
-        <ChevronDown
-          className={`w-3.5 h-3.5 text-[#64748b] transition-transform duration-150 shrink-0 ${
-            isOpen ? 'rotate-180 text-[#0066b2]' : ''
-          }`}
-        />
+        </div>
+        <div className="flex items-center gap-1.5 shrink-0">
+          {selectedCommittee && (
+            <span
+              className={`text-[9px] font-bold px-1.5 py-0.2 rounded border ${getCategoryBadgeColor(
+                selectedCommittee.type
+              )} shrink-0`}
+            >
+              {selectedCommittee.type}
+            </span>
+          )}
+          <ChevronDown
+            className={`w-3.5 h-3.5 text-[#64748b] transition-transform duration-150 shrink-0 ${
+              isOpen ? 'rotate-180 text-[#0066b2]' : ''
+            }`}
+          />
+        </div>
       </button>
 
       {/* Dropdown Popup */}

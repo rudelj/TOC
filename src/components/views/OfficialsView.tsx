@@ -14,7 +14,8 @@ import {
   Copy,
   CheckCircle2,
   ExternalLink,
-  X
+  X,
+  Search
 } from 'lucide-react';
 
 interface OfficialsViewProps {
@@ -37,12 +38,33 @@ export const OfficialsView: React.FC<OfficialsViewProps> = ({ kpis, filter, comm
     to: string;
   } | null>(null);
   const [copied, setCopied] = useState(false);
+  const [searchTerm, setSearchTerm] = useState('');
   const [currentPage, setCurrentPage] = useState<number>(1);
   const pageSize = 50;
 
   useEffect(() => {
     setCurrentPage(1);
-  }, [filter.committeeId, filter.groupCategory, filter.year, filter.month]);
+  }, [searchTerm, filter.committeeId, filter.groupCategory, filter.year, filter.month]);
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setActiveDraftModal(null);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
+
+  const filteredOfficialsList = officials.officialsList.filter((off) => {
+    const q = searchTerm.trim().toLowerCase();
+    if (!q) return true;
+    return (
+      off.name.toLowerCase().includes(q) ||
+      off.committeeId.toLowerCase().includes(q) ||
+      off.role.toLowerCase().includes(q) ||
+      off.organization.toLowerCase().includes(q) ||
+      (off.email && off.email.toLowerCase().includes(q))
+    );
+  });
 
   const handleDraftCallEmail = (official: Official, committeeName: string) => {
     const roleLabel = official.role.replace('_', ' ');
@@ -124,35 +146,36 @@ European Telecommunications Standards Institute (ETSI)
 
   return (
     <div className="space-y-6">
-      {/* Scope Banner matching Overview and Trends with Lead Technical Officer */}
-      <div className="bg-gradient-to-r from-[#003764] to-[#005a9c] text-white rounded-xl p-5 shadow-sm border border-[#002b4d]">
+      {/* Scope Banner matching tnm.etsi.org/ds Executive Hero Gradient */}
+      <div className="bg-gradient-to-br from-[#0f172a] via-[#003764] to-[#005a9c] text-white rounded-[8px] p-5 shadow-[0_4px_6px_-1px_rgba(0,0,0,0.06)] border border-[#1e293b]">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div>
-            <div className="flex items-center space-x-2 text-[#38bdf8] text-xs font-semibold uppercase tracking-wider">
-              <span>Officials & Mandates Governance</span>
+            <div className="flex items-center space-x-2 text-[#38bdf8] text-[0.72rem] font-bold uppercase tracking-[0.06em]">
+              <span className="w-2 h-2 rounded-full bg-[#38bdf8] inline-block" />
+              <span>Officials &amp; Mandates Governance</span>
               <span>•</span>
               <span>{periodLabel}</span>
             </div>
-            <h2 className="text-xl font-bold mt-1 tracking-tight text-white">{committeeTitle}</h2>
+            <h2 className="text-[1.35rem] font-bold mt-1 tracking-tight text-white">{committeeTitle}</h2>
             {selectedComm ? (
-              <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs text-[#e0f2fe]/90 mt-2">
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs text-[#cbd5e1] mt-2">
                 <span>{selectedComm.description}</span>
-                <span className="hidden sm:inline text-white/40">•</span>
-                <span className="inline-flex items-center space-x-1.5 bg-white/20 backdrop-blur-xs px-2.5 py-0.5 rounded-full text-white font-medium border border-white/20 shadow-xs">
+                <span className="hidden sm:inline text-white/30">•</span>
+                <span className="inline-flex items-center space-x-1.5 bg-white/12 backdrop-blur-xs px-2.5 py-0.5 rounded-full text-white font-medium border border-white/20">
                   <UserCheck className="w-3.5 h-3.5 text-[#38bdf8]" />
                   <span>Lead Technical Officer: <strong className="text-white font-bold">{selectedComm.leadTechnicalOfficer}</strong></span>
                 </span>
               </div>
             ) : (
-              <p className="text-xs text-[#e0f2fe]/90 mt-1 max-w-3xl">
+              <p className="text-xs text-[#cbd5e1] mt-1 max-w-3xl">
                 Governance, term expiration countdowns, and election succession planning across all active ETSI Technical Bodies.
               </p>
             )}
           </div>
-          <div className="flex items-center space-x-3 bg-white/10 backdrop-blur-sm px-4 py-2 rounded-lg border border-white/15">
+          <div className="flex items-center space-x-3 bg-white/10 backdrop-blur-sm px-4 py-2.5 rounded-[8px] border border-white/15 shrink-0">
             <UserCheck className="w-5 h-5 text-[#38bdf8]" />
             <div className="text-right">
-              <div className="text-[11px] text-[#e0f2fe] font-medium">Active Officials</div>
+              <div className="text-[11px] text-[#cbd5e1] font-medium">Active Officials</div>
               <div className="text-base font-bold text-white">
                 {officials.totalOfficials} in Scope
               </div>
@@ -425,31 +448,46 @@ European Telecommunications Standards Institute (ETSI)
         </div>
       )}
 
-      {/* Official Directory Table */}
-      <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
-        <div className="p-5 border-b border-slate-200">
-          <h3 className="text-base font-bold text-slate-900">Officials Governance Directory</h3>
-          <p className="text-xs text-slate-500">
-            Registered officers and committee executive committee mandates
-          </p>
+      {/* Official Directory Table matching DS .table-card */}
+      <div className="ds-table-card">
+        <div className="ds-table-header-bar">
+          <div>
+            <h3 className="text-[0.95rem] font-bold text-[#1f2937] flex items-center gap-2">
+              <span>Officials Governance Directory</span>
+              <span className="text-[0.8rem] font-medium text-[#64748b]">
+                ({filteredOfficialsList.length} result{filteredOfficialsList.length > 1 ? 's' : ''})
+              </span>
+            </h3>
+          </div>
+          <div className="relative">
+            <Search className="w-3.5 h-3.5 text-[#94a3b8] absolute left-2.5 top-2.5" />
+            <input
+              type="text"
+              data-ds-search="true"
+              placeholder="Search official, committee, org (/)..."
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              className="ds-input !pl-8 !py-1.5 !text-xs !w-64"
+            />
+          </div>
         </div>
 
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs">
-            <thead className="bg-slate-50 text-slate-600 font-semibold border-b border-slate-200">
+        <div className="overflow-x-auto max-h-[calc(100vh-280px)]">
+          <table className="ds-etsi-table">
+            <thead>
               <tr>
-                <th className="py-3 px-4">Official Name</th>
-                <th className="py-3 px-4">Committee</th>
-                <th className="py-3 px-4">Role</th>
-                <th className="py-3 px-4">Organization</th>
-                <th className="py-3 px-4">Term Start</th>
-                <th className="py-3 px-4">Term End</th>
-                <th className="py-3 px-4">Email</th>
-                <th className="py-3 px-4 text-center">Mandate Status</th>
+                <th>Official Name</th>
+                <th>Committee</th>
+                <th>Role</th>
+                <th>Organization</th>
+                <th>Term Start</th>
+                <th>Term End</th>
+                <th>Email</th>
+                <th className="text-center">Mandate Status</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
-              {officials.officialsList.slice((currentPage - 1) * pageSize, currentPage * pageSize).map((off) => {
+            <tbody>
+              {filteredOfficialsList.slice((currentPage - 1) * pageSize, currentPage * pageSize).map((off) => {
                 const alertInfo = officials.alerts.find((a) => a.official.id === off.id);
                 return (
                   <tr key={off.id} className="hover:bg-slate-50/80 transition-colors">
@@ -493,7 +531,7 @@ European Telecommunications Standards Institute (ETSI)
         </div>
         <Pagination
           currentPage={currentPage}
-          totalItems={officials.officialsList.length}
+          totalItems={filteredOfficialsList.length}
           pageSize={pageSize}
           onPageChange={setCurrentPage}
         />

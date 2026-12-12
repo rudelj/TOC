@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect, useCallback } from 'react';
 import {
   COMMITTEES,
   MEETINGS,
@@ -12,15 +12,16 @@ import { FilterState } from './types';
 import { computeDashboardKPIs } from './utils/kpiEngine';
 import { Header } from './components/Header';
 import { NavigationTabs, TabKey } from './components/NavigationTabs';
+import { FilterPanel } from './components/common/FilterPanel';
 import { OverviewView } from './components/views/OverviewView';
 import { MeetingsView } from './components/views/MeetingsView';
 import { MembersView } from './components/views/MembersView';
 import { ContributionsView } from './components/views/ContributionsView';
 import { WorkItemsView } from './components/views/WorkItemsView';
-import { useEffect } from 'react';
 import { OfficialsView } from './components/views/OfficialsView';
 import { ExternalRelationsView } from './components/views/ExternalRelationsView';
 import { fetchLiveDatabaseData } from './services/api';
+import { Download, RefreshCw, Share2, CheckCircle2 } from 'lucide-react';
 
 export function App() {
   // Master data states
@@ -35,6 +36,15 @@ export function App() {
   // Live database connection state
   const [isLiveDb, setIsLiveDb] = useState<boolean>(false);
   const [isLoadingLiveDb, setIsLoadingLiveDb] = useState<boolean>(false);
+  const [copiedLink, setCopiedLink] = useState<boolean>(false);
+  const [toastMessage, setToastMessage] = useState<string | null>(null);
+
+  const showToast = useCallback((msg: string) => {
+    setToastMessage(msg);
+    setTimeout(() => {
+      setToastMessage((prev) => (prev === msg ? null : prev));
+    }, 3000);
+  }, []);
 
   // Read initial values from URL search query params for deep-linking
   const getInitialUrlState = () => {
@@ -86,51 +96,90 @@ export function App() {
   // Active navigation tab
   const [activeTab, setActiveTab] = useState<TabKey>(initialUrlState.tab);
 
-  // Attempt live connection to SQL Server (etsibase) on startup or year change
-  useEffect(() => {
-    let isCancelled = false;
-
-    async function loadLiveDatabase() {
-      setIsLoadingLiveDb(true);
-      try {
-        const liveBundle = await fetchLiveDatabaseData(filter.year);
-        if (!isCancelled && liveBundle && liveBundle.connected) {
-          if (liveBundle.committees && liveBundle.committees.length > 0) {
-            setCommittees(liveBundle.committees);
-          }
-          if (liveBundle.meetings && liveBundle.meetings.length > 0) {
-            setMeetings(liveBundle.meetings);
-          }
-          if (liveBundle.workItems && liveBundle.workItems.length > 0) {
-            setWorkItems(liveBundle.workItems);
-          }
-          if (liveBundle.officials && liveBundle.officials.length > 0) {
-            setOfficials(liveBundle.officials);
-          }
-          if (liveBundle.liaisons && liveBundle.liaisons.length > 0) {
-            setLiaisons(liveBundle.liaisons);
-          }
-          if (liveBundle.contributions && liveBundle.contributions.length > 0) {
-            setContributions(liveBundle.contributions);
-          }
-          if (liveBundle.members && liveBundle.members.length > 0) {
-            setMembers(liveBundle.members);
-          }
-          setIsLiveDb(true);
+  // Load live SQL Server data (etsibase)
+  const loadLiveDatabase = useCallback(async (yearToLoad: number, forceRefresh = false) => {
+    setIsLoadingLiveDb(true);
+    try {
+      const liveBundle = await fetchLiveDatabaseData(yearToLoad, forceRefresh);
+      if (liveBundle && liveBundle.connected) {
+        if (liveBundle.committees && liveBundle.committees.length > 0) {
+          setCommittees(liveBundle.committees);
         }
-      } catch (err) {
-        console.warn('Live SQL Server unreachable, keeping local dataset:', err);
-      } finally {
-        if (!isCancelled) setIsLoadingLiveDb(false);
+        if (liveBundle.meetings && liveBundle.meetings.length > 0) {
+          setMeetings(liveBundle.meetings);
+        }
+        if (liveBundle.workItems && liveBundle.workItems.length > 0) {
+          setWorkItems(liveBundle.workItems);
+        }
+        if (liveBundle.officials && liveBundle.officials.length > 0) {
+          setOfficials(liveBundle.officials);
+        }
+        if (liveBundle.liaisons && liveBundle.liaisons.length > 0) {
+          setLiaisons(liveBundle.liaisons);
+        }
+        if (liveBundle.contributions && liveBundle.contributions.length > 0) {
+          setContributions(liveBundle.contributions);
+        }
+        if (liveBundle.members && liveBundle.members.length > 0) {
+          setMembers(liveBundle.members);
+        }
+        setIsLiveDb(true);
+        if (forceRefresh) {
+          showToast('Live SQL data refreshed from etsibase.');
+        }
+      } else if (forceRefresh) {
+        showToast('Could not reach live SQL Server; keeping current dataset.');
       }
+    } catch (err) {
+      console.warn('Live SQL Server unreachable, keeping local dataset:', err);
+      if (forceRefresh) {
+        showToast('Refresh failed: SQL Server unreachable.');
+      }
+    } finally {
+      setIsLoadingLiveDb(false);
     }
+  }, [showToast]);
 
-    loadLiveDatabase();
+  useEffect(() => {
+    loadLiveDatabase(filter.year, false);
+  }, [filter.year, loadLiveDatabase]);
 
-    return () => {
-      isCancelled = true;
+  // DS Keyboard Shortcuts: "/" Search, "←" / "→" Pagination
+  useEffect(() => {
+    const handleGlobalKey = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      const isInput =
+        target &&
+        (target.tagName === 'INPUT' ||
+          target.tagName === 'TEXTAREA' ||
+          target.tagName === 'SELECT' ||
+          target.isContentEditable);
+      if (isInput) return;
+
+      if (e.key === '/') {
+        const searchEl = document.querySelector<HTMLInputElement>('[data-ds-search="true"]');
+        if (searchEl) {
+          e.preventDefault();
+          searchEl.focus();
+          searchEl.select();
+        }
+      } else if (e.key === 'ArrowLeft') {
+        const prevBtn = document.querySelector<HTMLButtonElement>('button[title="Previous page (←)"]');
+        if (prevBtn && !prevBtn.disabled) {
+          e.preventDefault();
+          prevBtn.click();
+        }
+      } else if (e.key === 'ArrowRight') {
+        const nextBtn = document.querySelector<HTMLButtonElement>('button[title="Next page (→)"]');
+        if (nextBtn && !nextBtn.disabled) {
+          e.preventDefault();
+          nextBtn.click();
+        }
+      }
     };
-  }, [filter.year]);
+    window.addEventListener('keydown', handleGlobalKey);
+    return () => window.removeEventListener('keydown', handleGlobalKey);
+  }, []);
 
   // Sync URL query params on tab or filter change
   useEffect(() => {
@@ -269,51 +318,128 @@ export function App() {
     URL.revokeObjectURL(url);
   };
 
+  const handleCopyShareLink = () => {
+    navigator.clipboard.writeText(window.location.href);
+    setCopiedLink(true);
+    showToast('Direct shareable link copied to clipboard.');
+    setTimeout(() => setCopiedLink(false), 2500);
+  };
+
   return (
     <div className="min-h-screen bg-[#f4f6fa] flex flex-col font-sans text-[#1f2937]">
-      {/* DSBI Header */}
+      {/* DSBI Clean White Header */}
       <Header
-        committees={committees}
-        filter={filter}
-        onFilterChange={setFilter}
         kpis={kpis}
-        onExportReport={handleExportReport}
-        isLiveDb={isLiveDb}
         isLoadingLiveDb={isLoadingLiveDb}
+        onLogoClick={() => setActiveTab('overview')}
+        onNavigateTab={setActiveTab}
+        onShareLink={handleCopyShareLink}
+        copiedLink={copiedLink}
       />
 
-      {/* DSBI Navy Sticky Navigation Tabs */}
+      {/* DSBI Sticky Dark Navy Navigation Tabs */}
       <NavigationTabs activeTab={activeTab} onTabChange={setActiveTab} kpis={kpis} />
 
       {/* Main View Area matching DSBI .main-content max-width 1440px */}
-      <main className="flex-1 max-w-[1440px] w-full mx-auto px-4 sm:px-6 lg:px-8 py-5">
-        {activeTab === 'overview' && (
-          <OverviewView
-            kpis={kpis}
-            filter={filter}
-            committees={committees}
-            onNavigateTab={setActiveTab}
-          />
-        )}
+      <main className="flex-1 max-w-[1440px] w-full mx-auto px-4 sm:px-6 py-5">
+        {/* DS Top Action Toolbar */}
+        <div className="flex flex-wrap items-center justify-between gap-3 mb-3.5">
+          <div className="hidden sm:flex items-center gap-3 text-[0.78rem] text-[#64748b]">
+            <span className="inline-flex items-center gap-1">
+              <span className="ds-kbd">/</span> Search
+            </span>
+            <span className="inline-flex items-center gap-1">
+              <span className="ds-kbd">Esc</span> Back / Close
+            </span>
+            <span className="inline-flex items-center gap-1">
+              <span className="ds-kbd">←</span> <span className="ds-kbd">→</span> Navigate pages
+            </span>
+          </div>
 
-        {activeTab === 'meetings' && <MeetingsView kpis={kpis} filter={filter} />}
+          <div className="flex flex-wrap items-center gap-2 ml-auto">
+            <button
+              type="button"
+              onClick={handleCopyShareLink}
+              className="ds-btn ds-btn-default"
+            >
+              <Share2 className="w-3.5 h-3.5" />
+              <span>{copiedLink ? 'Copied!' : 'Copy Link'}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                handleExportReport();
+                showToast('Executive JSON dossier exported.');
+              }}
+              className="ds-btn ds-btn-default"
+            >
+              <Download className="w-3.5 h-3.5" />
+              <span>Export Dossier</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => loadLiveDatabase(filter.year, true)}
+              disabled={isLoadingLiveDb}
+              className="ds-btn ds-btn-default disabled:opacity-60"
+            >
+              <RefreshCw className={`w-3.5 h-3.5 ${isLoadingLiveDb ? 'animate-spin' : ''}`} />
+              <span>{isLoadingLiveDb ? 'Refreshing...' : 'Refresh'}</span>
+            </button>
+          </div>
+        </div>
 
-        {activeTab === 'members' && <MembersView kpis={kpis} filter={filter} />}
+        {/* DS Unified Scope & Filter Card */}
+        <FilterPanel
+          committees={committees}
+          filter={filter}
+          onFilterChange={setFilter}
+          isLiveDb={isLiveDb}
+          isLoadingLiveDb={isLoadingLiveDb}
+        />
 
-        {activeTab === 'contributions' && <ContributionsView kpis={kpis} filter={filter} />}
+        <div key={activeTab} className="app-view-enter">
+          {activeTab === 'overview' && (
+            <OverviewView
+              kpis={kpis}
+              filter={filter}
+              committees={committees}
+              onNavigateTab={setActiveTab}
+            />
+          )}
 
-        {activeTab === 'workItems' && <WorkItemsView kpis={kpis} filter={filter} committees={committees} />}
+          {activeTab === 'meetings' && <MeetingsView kpis={kpis} filter={filter} />}
 
-        {activeTab === 'officials' && <OfficialsView kpis={kpis} filter={filter} committees={committees} />}
+          {activeTab === 'members' && <MembersView kpis={kpis} filter={filter} />}
 
-        {activeTab === 'externalRelations' && (
-          <ExternalRelationsView kpis={kpis} filter={filter} />
-        )}
+          {activeTab === 'contributions' && <ContributionsView kpis={kpis} filter={filter} />}
+
+          {activeTab === 'workItems' && (
+            <WorkItemsView kpis={kpis} filter={filter} committees={committees} />
+          )}
+
+          {activeTab === 'officials' && (
+            <OfficialsView kpis={kpis} filter={filter} committees={committees} />
+          )}
+
+          {activeTab === 'externalRelations' && (
+            <ExternalRelationsView kpis={kpis} filter={filter} />
+          )}
+        </div>
       </main>
+
+      {/* DS Toast Container */}
+      {toastMessage && (
+        <div className="fixed bottom-6 right-6 z-[9999] flex flex-col gap-2">
+          <div className="ds-toast">
+            <CheckCircle2 className="w-4 h-4 text-[#38bdf8] shrink-0" />
+            <span>{toastMessage}</span>
+          </div>
+        </div>
+      )}
 
       {/* DSBI Footer */}
       <footer className="bg-white border-t border-[#dbe2ea] py-3.5 mt-8">
-        <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between text-xs text-[#64748b] gap-2">
+        <div className="max-w-[1440px] mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between text-xs text-[#64748b] gap-2">
           <div className="flex items-center space-x-2">
             <span className="font-bold text-[#003764]">ETSI Technical Officer Cockpit (TOC)</span>
             <span>•</span>
@@ -322,7 +448,7 @@ export function App() {
           <div className="flex items-center space-x-2 text-[11px]">
             <span>ETSI TWP Directives Compliant</span>
             <span>•</span>
-            <span>Charter Aligned with DSBI</span>
+            <span>Design Charter Aligned with DSBI (tnm.etsi.org/ds)</span>
           </div>
         </div>
       </footer>

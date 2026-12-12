@@ -54,6 +54,14 @@ export const WorkItemsView: React.FC<WorkItemsViewProps> = ({ kpis, filter, comm
     setCurrentPage(1);
   }, [searchTerm, deliverableFilter, statusFilter, lateFilter, filter.committeeId, filter.groupCategory, filter.year, filter.month]);
 
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setSelectedWiModal(null);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
+
   const { workItems } = kpis;
   const selectedComm = committees?.find((c) => c.id === filter.committeeId);
 
@@ -173,20 +181,20 @@ export const WorkItemsView: React.FC<WorkItemsViewProps> = ({ kpis, filter, comm
 
   return (
     <div className="space-y-6">
-      {/* Header Banner - Technical Officer Platform WPM Sync */}
-      <div className="bg-white rounded-xl border border-slate-200 p-5 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      {/* Hero Banner matching tnm.etsi.org/ds */}
+      <div className="bg-gradient-to-br from-[#0f172a] via-[#003764] to-[#005a9c] text-white rounded-[8px] p-5 shadow-[0_4px_6px_-1px_rgba(0,0,0,0.06)] border border-[#1e293b] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <div className="flex items-center space-x-2 text-xs font-bold text-[#0066b2] uppercase tracking-wider">
+          <div className="flex items-center space-x-2 text-[0.72rem] font-bold text-[#38bdf8] uppercase tracking-[0.06em]">
             <BookmarkCheck className="w-4 h-4" />
             <span>ETSI Work Programme Management (WPM) Registry</span>
           </div>
-          <h2 className="text-lg font-bold text-slate-900 mt-1">
+          <h2 className="text-[1.3rem] font-bold text-white mt-1">
             {selectedComm
               ? `${selectedComm.code} — Full Work Programme Deliverables`
               : 'All Active ETSI Work Programme Deliverables (WPM Consolidated)'}
           </h2>
-          <p className="text-xs text-slate-500 mt-0.5">
-            Synchronized with ETSI TOP Platform (`tnm.etsi.org/top`) and live WPM database records.
+          <p className="text-xs text-[#cbd5e1] mt-0.5">
+            Synchronized with ETSI TOP Platform (tnm.etsi.org/top) and live WPM database records.
           </p>
         </div>
 
@@ -199,9 +207,9 @@ export const WorkItemsView: React.FC<WorkItemsViewProps> = ({ kpis, filter, comm
             }
             target="_blank"
             rel="noreferrer"
-            className="flex items-center space-x-1.5 px-3 py-1.5 rounded-lg border border-[#cbd5e1] hover:border-[#0066b2] bg-slate-50 hover:bg-[#e0f2fe] text-xs font-semibold text-[#003764] transition-colors"
+            className="flex items-center space-x-1.5 px-3.5 py-2 rounded-[4px] border border-white/25 hover:border-white/50 bg-white/10 hover:bg-white/20 text-xs font-semibold text-white transition-colors"
           >
-            <ExternalLink className="w-3.5 h-3.5 text-[#0066b2]" />
+            <ExternalLink className="w-3.5 h-3.5 text-[#38bdf8]" />
             <span>Open ETSI WPM Webapp</span>
           </a>
         </div>
@@ -259,11 +267,11 @@ export const WorkItemsView: React.FC<WorkItemsViewProps> = ({ kpis, filter, comm
       </div>
 
       {/* Deliverable Breakdown Chart */}
-      <div className="bg-white rounded-xl border border-slate-200 p-5 shadow-xs">
-        <h3 className="text-base font-bold text-slate-900 mb-1">
+      <div className="bg-white rounded-[8px] border border-[#dbe2ea] p-5 shadow-[0_1px_2px_rgba(0,0,0,0.04)]">
+        <h3 className="text-[0.96rem] font-bold text-[#1f2937] mb-1">
           Work Items & Publications per Deliverable Class
         </h3>
-        <p className="text-xs text-slate-500 mb-4">
+        <p className="text-xs text-[#64748b] mb-4">
           European Standard (EN), Technical Specification (TS), Technical Report (TR), Group Specification (GS), Group Report (GR)
         </p>
 
@@ -275,39 +283,37 @@ export const WorkItemsView: React.FC<WorkItemsViewProps> = ({ kpis, filter, comm
               <YAxis tick={{ fontSize: 11 }} />
               <Tooltip />
               <Legend wrapperStyle={{ fontSize: '11px', paddingTop: '10px' }} />
-              <Bar dataKey="active" name="Active Work Items" fill="#0066b2" radius={[3, 3, 0, 0]} />
-              <Bar dataKey="publications" name="Publications in Period" fill="#16a34a" radius={[3, 3, 0, 0]} />
+              <Bar dataKey="active" name="Active Work Items" fill="#003764" radius={[3, 3, 0, 0]} />
+              <Bar dataKey="publications" name="Publications in Period" fill="#009fe3" radius={[3, 3, 0, 0]} />
             </BarChart>
           </ResponsiveContainer>
         </div>
       </div>
 
-      {/* Comprehensive Work Programme Table matching TOP */}
-      <div className="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden">
-        <div className="p-5 border-b border-slate-200 flex flex-col md:flex-row md:items-center justify-between gap-4">
+      {/* Comprehensive Work Programme Table matching DS .table-card */}
+      <div className="ds-table-card">
+        <div className="ds-table-header-bar">
           <div>
-            <h3 className="text-base font-bold text-slate-900 flex items-center space-x-2">
-              <span>Technical Body Work Programme (WPM) Registry</span>
-              <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-700">
-                {filteredWorkItems.length} Deliverable{filteredWorkItems.length > 1 ? 's' : ''}
+            <h3 className="text-[0.95rem] font-bold text-[#1f2937] flex items-center space-x-2">
+              <span>Work Programme (WPM) Registry</span>
+              <span className="text-[0.8rem] font-medium text-[#64748b]">
+                ({filteredWorkItems.length} result{filteredWorkItems.length > 1 ? 's' : ''})
               </span>
             </h3>
-            <p className="text-xs text-slate-500 mt-0.5">
-              Deliverable reference, technical scope, supporting companies, rapporteurs, and schedule milestones.
-            </p>
           </div>
 
           {/* Filters Bar */}
           <div className="flex flex-wrap items-center gap-2">
             {/* Search Box */}
             <div className="relative">
-              <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-2.5" />
+              <Search className="w-3.5 h-3.5 text-[#94a3b8] absolute left-2.5 top-2.5" />
               <input
                 type="text"
-                placeholder="Search WI, Title, Sponsor, Rapporteur..."
+                data-ds-search="true"
+                placeholder="Search WI, Title, Sponsor (/)..."
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
-                className="pl-8 pr-3 py-1.5 text-xs border border-slate-200 rounded-lg focus:outline-none focus:ring-1 focus:ring-blue-500 w-56 bg-slate-50 focus:bg-white"
+                className="ds-input !pl-8 !py-1.5 !text-xs !w-56"
               />
             </div>
 
@@ -315,7 +321,7 @@ export const WorkItemsView: React.FC<WorkItemsViewProps> = ({ kpis, filter, comm
             <select
               value={deliverableFilter}
               onChange={(e) => setDeliverableFilter(e.target.value)}
-              className="text-xs border border-slate-200 rounded-lg px-2.5 py-1.5 focus:outline-none bg-white cursor-pointer"
+              className="ds-input !w-auto !py-1.5 !text-xs cursor-pointer"
             >
               <option value="ALL">All Types</option>
               <option value="TS">TS (Specification)</option>
@@ -329,7 +335,7 @@ export const WorkItemsView: React.FC<WorkItemsViewProps> = ({ kpis, filter, comm
             <select
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value)}
-              className="text-xs border border-slate-200 rounded-lg px-2.5 py-1.5 focus:outline-none bg-white cursor-pointer"
+              className="ds-input !w-auto !py-1.5 !text-xs cursor-pointer"
             >
               <option value="ALL">All Statuses</option>
               <option value="active">Active In Pipeline</option>
@@ -344,7 +350,7 @@ export const WorkItemsView: React.FC<WorkItemsViewProps> = ({ kpis, filter, comm
             <select
               value={lateFilter}
               onChange={(e) => setLateFilter(e.target.value)}
-              className="text-xs border border-slate-200 rounded-lg px-2.5 py-1.5 focus:outline-none bg-white cursor-pointer"
+              className="ds-input !w-auto !py-1.5 !text-xs cursor-pointer"
             >
               <option value="ALL">All Schedules</option>
               <option value="late">Late Deliverables Only</option>
@@ -354,19 +360,19 @@ export const WorkItemsView: React.FC<WorkItemsViewProps> = ({ kpis, filter, comm
         </div>
 
         {/* Table Content */}
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs">
-            <thead className="bg-[#f8fafc] text-slate-700 font-semibold border-b border-slate-200">
+        <div className="overflow-x-auto max-h-[calc(100vh-280px)]">
+          <table className="ds-etsi-table">
+            <thead>
               <tr>
-                <th className="py-3 px-4">Deliverable / Standard</th>
-                <th className="py-3 px-4">Title & Scope</th>
-                <th className="py-3 px-4">Rapporteur</th>
-                <th className="py-3 px-4">Status & Next Milestone</th>
-                <th className="py-3 px-4">Schedule Targets</th>
-                <th className="py-3 px-4 text-center">Links</th>
+                <th>Deliverable / Standard</th>
+                <th>Title & Scope</th>
+                <th>Rapporteur</th>
+                <th>Status & Next Milestone</th>
+                <th>Schedule Targets</th>
+                <th className="text-center">Links</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
+            <tbody>
               {filteredWorkItems.length === 0 ? (
                 <tr>
                   <td colSpan={6} className="py-12 text-center text-slate-400">

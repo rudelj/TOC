@@ -28,9 +28,16 @@ export async function checkDatabaseHealth(): Promise<{ connected: boolean; serve
   }
 }
 
-export async function fetchLiveDatabaseData(year: number = 2025): Promise<LiveBundleResponse | null> {
+export async function fetchLiveDatabaseData(
+  year: number = 2025,
+  refresh: boolean = false
+): Promise<LiveBundleResponse | null> {
   try {
-    const res = await fetch(`${API_BASE_URL}/data?year=${year}`, { method: 'GET', credentials: 'omit' });
+    const refreshParam = refresh ? '&refresh=1' : '';
+    const res = await fetch(`${API_BASE_URL}/data?year=${year}${refreshParam}`, {
+      method: 'GET',
+      credentials: 'omit'
+    });
     if (!res.ok) return null;
     return await res.json();
   } catch (err) {

@@ -210,55 +210,58 @@ export const MeetingsView: React.FC<MeetingsViewProps> = ({ kpis, filter }) => {
         </div>
       </div>
 
-      {/* Detailed Meetings Table */}
-      <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
-        <div className="p-5 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      {/* Detailed Meetings Table matching DS .table-card */}
+      <div className="ds-table-card">
+        <div className="ds-table-header-bar">
           <div>
-            <h3 className="text-base font-bold text-slate-900">Meetings Log & Turnout Analysis</h3>
-            <p className="text-xs text-slate-500">
-              Detailed tracking of participant ratios and contribution resolution
-            </p>
+            <h3 className="text-[0.95rem] font-bold text-[#1f2937] flex items-center gap-2">
+              <span>Meetings Log &amp; Turnout Analysis</span>
+              <span className="text-[0.8rem] font-medium text-[#64748b]">
+                ({filteredList.length} result{filteredList.length > 1 ? 's' : ''})
+              </span>
+            </h3>
           </div>
-          <div className="flex flex-wrap items-center gap-3">
+          <div className="flex flex-wrap items-center gap-2">
             <div className="relative">
-              <Search className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
+              <Search className="w-3.5 h-3.5 text-[#94a3b8] absolute left-2.5 top-2.5" />
               <input
                 type="text"
-                placeholder="Search meeting name..."
+                data-ds-search="true"
+                placeholder="Search meeting name (/)..."
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
-                className="pl-9 pr-3 py-1.5 text-xs border border-slate-200 rounded-lg focus:outline-none focus:ring-1 focus:ring-blue-500 w-48"
+                className="ds-input !pl-8 !py-1.5 !text-xs !w-52"
               />
             </div>
             <select
               value={typeFilter}
               onChange={(e) => setTypeFilter(e.target.value as any)}
-              className="text-xs border border-slate-200 rounded-lg px-2.5 py-1.5 focus:outline-none bg-white"
+              className="ds-input !w-auto !py-1.5 !text-xs cursor-pointer"
             >
-              <option value="all">All Types (PL & Ad-hoc)</option>
+              <option value="all">All Types (PL &amp; Ad-hoc)</option>
               <option value="PL">Plenary Only</option>
               <option value="ad_hoc">Ad-hoc Only</option>
             </select>
           </div>
         </div>
 
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs">
-            <thead className="bg-slate-50 text-slate-600 font-semibold border-b border-slate-200">
+        <div className="overflow-x-auto max-h-[calc(100vh-280px)]">
+          <table className="ds-etsi-table">
+            <thead>
               <tr>
-                <th className="py-3 px-4">Meeting Name</th>
-                <th className="py-3 px-4">Date</th>
-                <th className="py-3 px-4">Type</th>
-                <th className="py-3 px-4">Format</th>
-                <th className="py-3 px-4">Level</th>
-                <th className="py-3 px-4 text-right">Participants / Delegates</th>
-                <th className="py-3 px-4 text-center">Turnout Ratio</th>
-                <th className="py-3 px-4 text-right">Net Submitted</th>
-                <th className="py-3 px-4 text-right">Addressed</th>
-                <th className="py-3 px-4 text-center">Addressed %</th>
+                <th>Meeting Name</th>
+                <th>Date</th>
+                <th>Type</th>
+                <th>Format</th>
+                <th>Level</th>
+                <th className="text-right">Participants / Delegates</th>
+                <th className="text-center">Turnout Ratio</th>
+                <th className="text-right">Net Submitted</th>
+                <th className="text-right">Addressed</th>
+                <th className="text-center">Addressed %</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
+            <tbody>
               {filteredList.length === 0 ? (
                 <tr>
                   <td colSpan={10} className="py-8 text-center text-slate-400">
