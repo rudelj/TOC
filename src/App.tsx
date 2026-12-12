@@ -22,6 +22,20 @@ import { OfficialsView } from './components/views/OfficialsView';
 import { ExternalRelationsView } from './components/views/ExternalRelationsView';
 import { fetchLiveDatabaseData } from './services/api';
 import { Download, RefreshCw, Share2, CheckCircle2 } from 'lucide-react';
+import {
+  clearNotificationTab,
+  dismissSingleNotification,
+  followTechnicalOfficerGroups,
+  loadNotificationPreferences,
+  markNotificationsViewed,
+  NotificationChannel,
+  setTechnicalOfficerProfile,
+  toggleCommitteeChannel,
+  toggleCommitteeFollow,
+  TocNotificationPreferences,
+  unfollowAllCommittees
+} from './utils/notificationsStorage';
+import { computeTocNotifications } from './utils/notificationsEngine';
 
 export function App() {
   // Master data states
@@ -45,6 +59,84 @@ export function App() {
       setToastMessage((prev) => (prev === msg ? null : prev));
     }, 3000);
   }, []);
+
+  // Cookie-based Notification Preferences & Subscriptions (DS pattern)
+  const [notifPrefs, setNotifPrefs] = useState<TocNotificationPreferences>(() =>
+    loadNotificationPreferences()
+  );
+
+  const followedCommitteeIds = useMemo(
+    () => new Set(Object.keys(notifPrefs.followedGroups)),
+    [notifPrefs.followedGroups]
+  );
+
+  const handleToggleFollow = useCallback(
+    (committee: typeof COMMITTEES[number]) => {
+      setNotifPrefs((prev) => {
+        const { next, isNowFollowing } = toggleCommitteeFollow(prev, committee);
+        showToast(
+          isNowFollowing
+            ? `Subscribed to ${committee.code} alerts (saved in cookies).`
+            : `Unsubscribed from ${committee.code}.`
+        );
+        return next;
+      });
+    },
+    [showToast]
+  );
+
+  const handleSelectOfficerProfile = useCallback((officerName: string) => {
+    setNotifPrefs((prev) => setTechnicalOfficerProfile(prev, officerName));
+  }, []);
+
+  const handleFollowOfficerGroups = useCallback(
+    (officerName: string) => {
+      setNotifPrefs((prev) => {
+        const { next, addedCount } = followTechnicalOfficerGroups(prev, officerName, committees);
+        showToast(
+          addedCount > 0
+            ? `Subscribed to ${addedCount} group(s) assigned to ${officerName}.`
+            : `All groups led by ${officerName} are already followed.`
+        );
+        return next;
+      });
+    },
+    [committees, showToast]
+  );
+
+  const handleToggleGroupChannel = useCallback(
+    (committeeId: string, channel: NotificationChannel) => {
+      setNotifPrefs((prev) => toggleCommitteeChannel(prev, committeeId, channel));
+    },
+    []
+  );
+
+  const handleOpenNotifPanel = useCallback(() => {
+    setNotifPrefs((prev) => markNotificationsViewed(prev));
+  }, []);
+
+  const handleDismissNotifItem = useCallback(
+    (itemId: string) => {
+      setNotifPrefs((prev) => dismissSingleNotification(prev, itemId));
+      showToast('Notification dismissed.');
+    },
+    [showToast]
+  );
+
+  const handleClearNotifTab = useCallback(
+    (tab: 'meetings' | 'governance', visibleItemIds: string[]) => {
+      setNotifPrefs((prev) => clearNotificationTab(prev, tab, visibleItemIds));
+      showToast(
+        tab === 'meetings' ? 'Meetings notifications cleared.' : 'Governance alerts cleared.'
+      );
+    },
+    [showToast]
+  );
+
+  const handleUnfollowAll = useCallback(() => {
+    setNotifPrefs((prev) => unfollowAllCommittees(prev));
+    showToast('All group subscriptions cleared.');
+  }, [showToast]);
 
   // Read initial values from URL search query params for deep-linking
   const getInitialUrlState = () => {
@@ -237,6 +329,35 @@ export function App() {
     );
   }, [filter, committees, meetings, members, contributions, workItems, officials, liaisons]);
 
+  const selectedCommitteeObj = useMemo(
+    () => committees.find((c) => c.id === filter.committeeId),
+    [committees, filter.committeeId]
+  );
+
+  const computedNotifs = useMemo(
+    () =>
+      computeTocNotifications(
+        notifPrefs,
+        committees,
+        meetings,
+        officials,
+        workItems,
+        members,
+        liaisons,
+        filter.year
+      ),
+    [notifPrefs, committees, meetings, officials, workItems, members, liaisons, filter.year]
+  );
+
+  const handleNavigateFromNotif = useCallback((committeeId: string, tab: TabKey) => {
+    setFilter((prev) => ({
+      ...prev,
+      groupCategory: 'ALL',
+      committeeId
+    }));
+    setActiveTab(tab);
+  }, []);
+
   // Handler for generating an executive report dossier
   const handleExportReport = () => {
     const committeeLabel =
@@ -329,12 +450,23 @@ export function App() {
     <div className="min-h-screen bg-[#f4f6fa] flex flex-col font-sans text-[#1f2937]">
       {/* DSBI Clean White Header */}
       <Header
-        kpis={kpis}
         isLoadingLiveDb={isLoadingLiveDb}
         onLogoClick={() => setActiveTab('overview')}
-        onNavigateTab={setActiveTab}
         onShareLink={handleCopyShareLink}
         copiedLink={copiedLink}
+        committees={committees}
+        selectedCommittee={selectedCommitteeObj}
+        notifPrefs={notifPrefs}
+        computedNotifs={computedNotifs}
+        onOpenNotifPanel={handleOpenNotifPanel}
+        onToggleFollow={handleToggleFollow}
+        onSelectOfficerProfile={handleSelectOfficerProfile}
+        onFollowOfficerGroups={handleFollowOfficerGroups}
+        onToggleGroupChannel={handleToggleGroupChannel}
+        onDismissNotifItem={handleDismissNotifItem}
+        onClearNotifTab={handleClearNotifTab}
+        onUnfollowAll={handleUnfollowAll}
+        onNavigateFromNotif={handleNavigateFromNotif}
       />
 
       {/* DSBI Sticky Dark Navy Navigation Tabs */}
@@ -395,6 +527,8 @@ export function App() {
           onFilterChange={setFilter}
           isLiveDb={isLiveDb}
           isLoadingLiveDb={isLoadingLiveDb}
+          followedIds={followedCommitteeIds}
+          onToggleFollow={handleToggleFollow}
         />
 
         <div key={activeTab} className="app-view-enter">
@@ -404,6 +538,10 @@ export function App() {
               filter={filter}
               committees={committees}
               onNavigateTab={setActiveTab}
+              isFollowingSelected={Boolean(
+                selectedCommitteeObj && followedCommitteeIds.has(selectedCommitteeObj.id)
+              )}
+              onToggleFollow={handleToggleFollow}
             />
           )}
 

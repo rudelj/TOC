@@ -1,19 +1,23 @@
 import React, { useState, useRef, useEffect, useMemo } from 'react';
 import { Committee, GroupCategoryFilter } from '../../types';
-import { Building2, Search, X, Check, ChevronDown } from 'lucide-react';
+import { Building2, Search, X, Check, ChevronDown, Bookmark } from 'lucide-react';
 
 interface SearchableCommitteeSelectProps {
   committees: Committee[];
   selectedId: string;
   groupCategory: GroupCategoryFilter;
   onSelect: (committeeId: string) => void;
+  followedIds?: Set<string>;
+  onToggleFollow?: (committee: Committee) => void;
 }
 
 export const SearchableCommitteeSelect: React.FC<SearchableCommitteeSelectProps> = ({
   committees,
   selectedId,
   groupCategory,
-  onSelect
+  onSelect,
+  followedIds,
+  onToggleFollow
 }) => {
   const [isOpen, setIsOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
@@ -267,7 +271,7 @@ export const SearchableCommitteeSelect: React.FC<SearchableCommitteeSelectProps>
                         : 'hover:bg-[#f8fafc]'
                     }`}
                   >
-                    <div className="min-w-0 pr-2">
+                    <div className="min-w-0 pr-2 flex-1">
                       <div className="flex items-center space-x-1.5">
                         <span className="font-bold text-[#003764]">{c.code}</span>
                         <span
@@ -283,7 +287,27 @@ export const SearchableCommitteeSelect: React.FC<SearchableCommitteeSelectProps>
                         TO: <span className="text-[#64748b] font-medium">{c.leadTechnicalOfficer}</span>
                       </div>
                     </div>
-                    {isSelected && <Check className="w-4 h-4 text-[#0066b2] font-bold shrink-0" />}
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      {onToggleFollow && (
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            onToggleFollow(c);
+                          }}
+                          title={followedIds?.has(c.id) ? `Unfollow ${c.code}` : `Follow notifications for ${c.code}`}
+                          className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-[4px] text-[10px] border transition-colors cursor-pointer ${
+                            followedIds?.has(c.id)
+                              ? 'bg-[#eff6ff] border-[#3b82f6] text-[#1d4ed8] font-semibold'
+                              : 'bg-white border-[#dbe2ea] text-[#64748b] hover:border-[#0066b2] hover:text-[#0066b2]'
+                          }`}
+                        >
+                          <Bookmark className={`w-2.5 h-2.5 ${followedIds?.has(c.id) ? 'fill-[#2563eb]' : ''}`} />
+                          <span>{followedIds?.has(c.id) ? 'Following' : 'Follow'}</span>
+                        </button>
+                      )}
+                      {isSelected && <Check className="w-4 h-4 text-[#0066b2] font-bold shrink-0" />}
+                    </div>
                   </div>
                 );
               })

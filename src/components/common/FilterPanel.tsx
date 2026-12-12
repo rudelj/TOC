@@ -1,7 +1,8 @@
 import React from 'react';
 import { Committee, FilterState, GroupCategoryFilter } from '../../types';
 import { SearchableCommitteeSelect } from './SearchableCommitteeSelect';
-import { RotateCcw, UserCheck } from 'lucide-react';
+import { FollowGroupButton } from './FollowGroupButton';
+import { RotateCcw, UserCheck, Bookmark } from 'lucide-react';
 
 interface FilterPanelProps {
   committees: Committee[];
@@ -9,6 +10,8 @@ interface FilterPanelProps {
   onFilterChange: (newFilter: FilterState) => void;
   isLiveDb?: boolean;
   isLoadingLiveDb?: boolean;
+  followedIds?: Set<string>;
+  onToggleFollow?: (committee: Committee) => void;
 }
 
 export const FilterPanel: React.FC<FilterPanelProps> = ({
@@ -16,7 +19,9 @@ export const FilterPanel: React.FC<FilterPanelProps> = ({
   filter,
   onFilterChange,
   isLiveDb = false,
-  isLoadingLiveDb = false
+  isLoadingLiveDb = false,
+  followedIds,
+  onToggleFollow
 }) => {
   const currentCategory: GroupCategoryFilter = filter.groupCategory || 'ALL';
   const tcs = committees.filter((c) => c.type === 'TC');
@@ -108,6 +113,8 @@ export const FilterPanel: React.FC<FilterPanelProps> = ({
             selectedId={filter.committeeId}
             groupCategory={currentCategory}
             onSelect={(committeeId) => onFilterChange({ ...filter, committeeId })}
+            followedIds={followedIds}
+            onToggleFollow={onToggleFollow}
           />
         </div>
 
@@ -259,13 +266,34 @@ export const FilterPanel: React.FC<FilterPanelProps> = ({
               ? `All ${committees.length} Technical Bodies`
               : `All ${currentCategory} Groups`}
           </span>
-          {selectedComm && (
-            <span className="inline-flex items-center gap-1 bg-[#f8fafc] border border-[#dbe2ea] text-[#1f2937] px-2.5 py-0.5 rounded-full font-medium">
-              <UserCheck className="w-3 h-3 text-[#0066b2]" />
-              <span>
-                Lead TO: <strong className="text-[#003764]">{selectedComm.leadTechnicalOfficer}</strong>
+          {selectedComm ? (
+            <>
+              <span className="inline-flex items-center gap-1 bg-[#f8fafc] border border-[#dbe2ea] text-[#1f2937] px-2.5 py-0.5 rounded-full font-medium">
+                <UserCheck className="w-3 h-3 text-[#0066b2]" />
+                <span>
+                  Lead TO: <strong className="text-[#003764]">{selectedComm.leadTechnicalOfficer}</strong>
+                </span>
               </span>
-            </span>
+              {onToggleFollow && (
+                <FollowGroupButton
+                  isFollowing={Boolean(followedIds?.has(selectedComm.id))}
+                  onClick={() => onToggleFollow(selectedComm)}
+                  label={`Follow ${selectedComm.code}`}
+                  followingLabel={`Following ${selectedComm.code}`}
+                  variant="compact"
+                />
+              )}
+            </>
+          ) : (
+            followedIds &&
+            followedIds.size > 0 && (
+              <span className="inline-flex items-center gap-1 bg-[#eff6ff] border border-[#bfdbfe] text-[#1d4ed8] px-2.5 py-0.5 rounded-full font-semibold">
+                <Bookmark className="w-3 h-3 fill-[#2563eb]" />
+                <span>
+                  Following {followedIds.size} {followedIds.size > 1 ? 'groups' : 'group'}
+                </span>
+              </span>
+            )
           )}
         </div>
       </div>

@@ -2,6 +2,7 @@ import React from 'react';
 import { CompleteDashboardKPIs } from '../../utils/kpiEngine';
 import { FilterState, Committee } from '../../types';
 import { KpiCard } from '../common/KpiCard';
+import { FollowGroupButton } from '../common/FollowGroupButton';
 import {
   CalendarCheck,
   FileText,
@@ -33,13 +34,17 @@ interface OverviewViewProps {
   filter: FilterState;
   committees: Committee[];
   onNavigateTab: (tab: any) => void;
+  isFollowingSelected?: boolean;
+  onToggleFollow?: (committee: Committee) => void;
 }
 
 export const OverviewView: React.FC<OverviewViewProps> = ({
   kpis,
   filter,
   committees,
-  onNavigateTab
+  onNavigateTab,
+  isFollowingSelected = false,
+  onToggleFollow
 }) => {
   const selectedCommitteeObj = committees.find((c) => c.id === filter.committeeId);
   const committeeTitle = selectedCommitteeObj
@@ -79,6 +84,15 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
                   <UserCheck className="w-3.5 h-3.5 text-[#38bdf8]" />
                   <span>Lead Technical Officer: <strong className="text-white font-bold">{selectedCommitteeObj.leadTechnicalOfficer}</strong></span>
                 </span>
+                {onToggleFollow && (
+                  <FollowGroupButton
+                    variant="dark"
+                    isFollowing={isFollowingSelected}
+                    onClick={() => onToggleFollow(selectedCommitteeObj)}
+                    label={`Follow ${selectedCommitteeObj.code}`}
+                    followingLabel={`Following ${selectedCommitteeObj.code}`}
+                  />
+                )}
               </div>
             ) : (
               <p className="text-xs text-[#cbd5e1] mt-1 max-w-3xl">
