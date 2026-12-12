@@ -25,8 +25,8 @@ if not exist "node_modules\" (
 :: Start Live Python Backend if Python is available
 where python >nul 2>nul
 if %ERRORLEVEL% equ 0 (
-    echo [2/3] Demarrage du Backend SQL Server (etsibase) sur le port 8089...
-    start "TOC Backend API" /min cmd /c "python -m uvicorn backend.app:app --host 127.0.0.1 --port 8089"
+    echo [2/3] Demarrage du Backend SQL Server (etsibase) sur le port 8095...
+    start "TOC Backend API" /min cmd /c "python -m uvicorn backend.app:app --host 127.0.0.1 --port 8095"
 ) else (
     echo [2/3] Python non detecte : mode autonome sur donnees locales active.
 )

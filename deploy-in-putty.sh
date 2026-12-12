@@ -28,9 +28,10 @@ sudo cp -r /tmp/toc_deploy/backend/* /var/www/html/TOC/backend/
 sudo chmod -R 755 /var/www/html/TOC/
 sudo chown -R www-data:www-data /var/www/html/TOC/ 2>/dev/null || true
 
-echo "=== [4/6] Configuration du service systemd pour le backend FastAPI (port 8089) ==="
+echo "=== [4/6] Configuration du service systemd pour le backend FastAPI (port 8095) ==="
 if [ -f /etc/systemd/system/toc-api.service ]; then
     echo "-> Service toc-api.service existant conservé (identifiants SQL préservés)."
+    sudo sed -i 's/--port 8089/--port 8095/g' /etc/systemd/system/toc-api.service
 else
 sudo bash -c "cat << 'EOF' > /etc/systemd/system/toc-api.service
 [Unit]
@@ -41,7 +42,7 @@ After=network.target
 Type=simple
 User=www-data
 WorkingDirectory=/var/www/html/TOC
-ExecStart=/usr/bin/python3 -m uvicorn backend.app:app --host 127.0.0.1 --port 8089 --workers 1
+ExecStart=/usr/bin/python3 -m uvicorn backend.app:app --host 127.0.0.1 --port 8095 --workers 1
 Restart=always
 RestartSec=5
 Environment=DB_SERVER=172.27.2.40
@@ -77,11 +78,11 @@ sudo mkdir -p /etc/nginx/locations.d
 sudo bash -c "cat << 'EOF' > /etc/nginx/locations.d/tnm.TOC.location
 # --- Restriction IP ETSI Technical Officer Cockpit (Calqué sur DS) ---
 
-# Backend API proxy vers uvicorn/FastAPI
+# Backend API proxy vers uvicorn/FastAPI (port dédié 8095, distinct d'etsi-foresight sur 8089)
 location ^~ /TOC/api/ {
 $IP_RULES
 
-    proxy_pass http://127.0.0.1:8089/api/;
+    proxy_pass http://127.0.0.1:8095/api/;
     proxy_set_header Host \$host;
     proxy_set_header X-Real-IP \$remote_addr;
     proxy_set_header X-Forwarded-For \$proxy_add_x_forwarded_for;
@@ -90,18 +91,24 @@ $IP_RULES
     proxy_read_timeout 60s;
 }
 
-# Frontend statique Single Page Application (React)
-location ^~ /TOC {
-$IP_RULES
-
-    alias /var/www/html/TOC;
-    index index.html;
-    try_files \$uri \$uri/ /TOC/index.html;
+# Redirection trailing slash & minuscules
+location = /TOC {
+    return 301 /TOC/;
+}
+location = /toc {
+    return 301 /TOC/;
+}
+location ^~ /toc/ {
+    return 301 /TOC/;
 }
 
-# Redirection si tapé en minuscules
-location ^~ /toc {
-    return 301 /TOC/;
+# Frontend statique Single Page Application (React)
+location ^~ /TOC/ {
+$IP_RULES
+
+    alias /var/www/html/TOC/;
+    index index.html;
+    try_files \$uri \$uri/ /TOC/index.html;
 }
 EOF"
 
