@@ -451,17 +451,17 @@ export const WorkItemsView: React.FC<WorkItemsViewProps> = ({ kpis, filter, comm
         </div>
 
         {/* Table Content */}
-        <div className="overflow-x-auto max-h-[calc(100vh-280px)]">
-          <table className="ds-etsi-table">
+        <div className="overflow-y-auto max-h-[calc(100vh-280px)]">
+          <table className="ds-etsi-table w-full table-fixed">
             <thead>
               <tr>
-                <th>Deliverable / Standard</th>
-                <th>Title & Scope</th>
-                <th>Rapporteur</th>
-                <th>Status & Next Milestone</th>
-                <th>Schedule Targets</th>
-                <th className="text-center">Links</th>
-                <th className="text-center">Actions</th>
+                <th className="w-[14%]">Deliverable</th>
+                <th className="w-[27%]">Title &amp; Scope</th>
+                <th className="w-[15%]">Rapporteur</th>
+                <th className="w-[15%]">Status &amp; Next</th>
+                <th className="w-[13%]">Targets</th>
+                <th className="w-[6%] text-center">Links</th>
+                <th className="w-[10%] text-center">Actions</th>
               </tr>
             </thead>
             <tbody>
