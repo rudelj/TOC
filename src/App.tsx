@@ -8,7 +8,7 @@ import {
   OFFICIALS,
   LIAISONS
 } from './data/mockData';
-import { FilterState } from './types';
+import { FilterState, Meeting, WorkingGroup } from './types';
 import { computeDashboardKPIs } from './utils/kpiEngine';
 import { Header } from './components/Header';
 import { NavigationTabs, TabKey } from './components/NavigationTabs';
@@ -30,16 +30,19 @@ import {
   markNotificationsViewed,
   NotificationChannel,
   setTechnicalOfficerProfile,
-  toggleCommitteeChannel,
-  toggleCommitteeFollow,
   TocNotificationPreferences,
-  unfollowAllCommittees
+  toggleEntityChannel,
+  toggleFollowBody,
+  toggleFollowMeeting,
+  toggleFollowWorkingGroup,
+  unfollowAllEntities
 } from './utils/notificationsStorage';
 import { computeTocNotifications } from './utils/notificationsEngine';
 
 export function App() {
   // Master data states
   const [committees, setCommittees] = useState(COMMITTEES);
+  const [workingGroups, setWorkingGroups] = useState<WorkingGroup[]>([]);
   const [meetings, setMeetings] = useState(MEETINGS);
   const [members, setMembers] = useState(MEMBERS);
   const [contributions, setContributions] = useState(CONTRIBUTIONS);
@@ -60,29 +63,66 @@ export function App() {
     }, 3000);
   }, []);
 
-  // Cookie-based Notification Preferences & Subscriptions (DS pattern)
+  // Cookie-based Notification Preferences & Subscriptions (DSBI pattern)
   const [notifPrefs, setNotifPrefs] = useState<TocNotificationPreferences>(() =>
     loadNotificationPreferences()
   );
 
-  const followedCommitteeIds = useMemo(
-    () => new Set(Object.keys(notifPrefs.followedGroups)),
-    [notifPrefs.followedGroups]
+  const followedBodyIds = useMemo(
+    () => new Set(Object.keys(notifPrefs.followed.bodies)),
+    [notifPrefs.followed.bodies]
   );
 
-  const handleToggleFollow = useCallback(
+  const followedWgIds = useMemo(
+    () => new Set(Object.keys(notifPrefs.followed.wgs)),
+    [notifPrefs.followed.wgs]
+  );
+
+  const followedMeetingIds = useMemo(
+    () => new Set(Object.keys(notifPrefs.followed.meetings)),
+    [notifPrefs.followed.meetings]
+  );
+
+  const handleToggleFollowBody = useCallback(
     (committee: typeof COMMITTEES[number]) => {
       setNotifPrefs((prev) => {
-        const { next, isNowFollowing } = toggleCommitteeFollow(prev, committee);
+        const { next, isNowFollowing } = toggleFollowBody(prev, committee);
         showToast(
-          isNowFollowing
-            ? `Subscribed to ${committee.code} alerts (saved in cookies).`
-            : `Unsubscribed from ${committee.code}.`
+          isNowFollowing ? `Now following: ${committee.code}` : `Unfollowed: ${committee.code}`
         );
         return next;
       });
     },
     [showToast]
+  );
+
+  const handleToggleFollowWg = useCallback(
+    (wg: WorkingGroup) => {
+      setNotifPrefs((prev) => {
+        const { next, isNowFollowing } = toggleFollowWorkingGroup(prev, wg);
+        showToast(isNowFollowing ? `Now following: ${wg.code}` : `Unfollowed: ${wg.code}`);
+        return next;
+      });
+    },
+    [showToast]
+  );
+
+  const handleToggleFollowMeeting = useCallback(
+    (meeting: Meeting) => {
+      const comm = committees.find((c) => c.id === meeting.committeeId);
+      setNotifPrefs((prev) => {
+        const { next, isNowFollowing } = toggleFollowMeeting(
+          prev,
+          meeting,
+          comm?.leadTechnicalOfficer || 'ETSI Secretariat'
+        );
+        showToast(
+          isNowFollowing ? `Now following: ${meeting.name}` : `Unfollowed: ${meeting.name}`
+        );
+        return next;
+      });
+    },
+    [committees, showToast]
   );
 
   const handleSelectOfficerProfile = useCallback((officerName: string) => {
@@ -95,8 +135,8 @@ export function App() {
         const { next, addedCount } = followTechnicalOfficerGroups(prev, officerName, committees);
         showToast(
           addedCount > 0
-            ? `Subscribed to ${addedCount} group(s) assigned to ${officerName}.`
-            : `All groups led by ${officerName} are already followed.`
+            ? `Now following ${addedCount} group(s) assigned to ${officerName}`
+            : `All bodies led by ${officerName} are already followed`
         );
         return next;
       });
@@ -104,9 +144,9 @@ export function App() {
     [committees, showToast]
   );
 
-  const handleToggleGroupChannel = useCallback(
-    (committeeId: string, channel: NotificationChannel) => {
-      setNotifPrefs((prev) => toggleCommitteeChannel(prev, committeeId, channel));
+  const handleToggleEntityChannel = useCallback(
+    (collection: 'bodies' | 'wgs', entityId: string, channel: NotificationChannel) => {
+      setNotifPrefs((prev) => toggleEntityChannel(prev, collection, entityId, channel));
     },
     []
   );
@@ -118,24 +158,24 @@ export function App() {
   const handleDismissNotifItem = useCallback(
     (itemId: string) => {
       setNotifPrefs((prev) => dismissSingleNotification(prev, itemId));
-      showToast('Notification dismissed.');
+      showToast('Notification dismissed');
     },
     [showToast]
   );
 
   const handleClearNotifTab = useCallback(
-    (tab: 'meetings' | 'governance', visibleItemIds: string[]) => {
+    (tab: 'meetings' | 'datachanges', visibleItemIds: string[]) => {
       setNotifPrefs((prev) => clearNotificationTab(prev, tab, visibleItemIds));
       showToast(
-        tab === 'meetings' ? 'Meetings notifications cleared.' : 'Governance alerts cleared.'
+        tab === 'meetings' ? 'Meetings notifications cleared' : 'Governance changes cleared'
       );
     },
     [showToast]
   );
 
   const handleUnfollowAll = useCallback(() => {
-    setNotifPrefs((prev) => unfollowAllCommittees(prev));
-    showToast('All group subscriptions cleared.');
+    setNotifPrefs((prev) => unfollowAllEntities(prev));
+    showToast('All subscriptions cleared');
   }, [showToast]);
 
   // Read initial values from URL search query params for deep-linking
@@ -196,6 +236,9 @@ export function App() {
       if (liveBundle && liveBundle.connected) {
         if (liveBundle.committees && liveBundle.committees.length > 0) {
           setCommittees(liveBundle.committees);
+        }
+        if (liveBundle.workingGroups && liveBundle.workingGroups.length > 0) {
+          setWorkingGroups(liveBundle.workingGroups);
         }
         if (liveBundle.meetings && liveBundle.meetings.length > 0) {
           setMeetings(liveBundle.meetings);
@@ -339,6 +382,7 @@ export function App() {
       computeTocNotifications(
         notifPrefs,
         committees,
+        workingGroups,
         meetings,
         officials,
         workItems,
@@ -346,14 +390,14 @@ export function App() {
         liaisons,
         filter.year
       ),
-    [notifPrefs, committees, meetings, officials, workItems, members, liaisons, filter.year]
+    [notifPrefs, committees, workingGroups, meetings, officials, workItems, members, liaisons, filter.year]
   );
 
   const handleNavigateFromNotif = useCallback((committeeId: string, tab: TabKey) => {
     setFilter((prev) => ({
       ...prev,
       groupCategory: 'ALL',
-      committeeId
+      committeeId: committeeId || 'ALL'
     }));
     setActiveTab(tab);
   }, []);
@@ -455,14 +499,18 @@ export function App() {
         onShareLink={handleCopyShareLink}
         copiedLink={copiedLink}
         committees={committees}
+        workingGroups={workingGroups}
+        meetings={meetings}
         selectedCommittee={selectedCommitteeObj}
         notifPrefs={notifPrefs}
         computedNotifs={computedNotifs}
         onOpenNotifPanel={handleOpenNotifPanel}
-        onToggleFollow={handleToggleFollow}
+        onToggleFollowBody={handleToggleFollowBody}
+        onToggleFollowWg={handleToggleFollowWg}
+        onToggleFollowMeeting={handleToggleFollowMeeting}
         onSelectOfficerProfile={handleSelectOfficerProfile}
         onFollowOfficerGroups={handleFollowOfficerGroups}
-        onToggleGroupChannel={handleToggleGroupChannel}
+        onToggleEntityChannel={handleToggleEntityChannel}
         onDismissNotifItem={handleDismissNotifItem}
         onClearNotifTab={handleClearNotifTab}
         onUnfollowAll={handleUnfollowAll}
@@ -527,8 +575,9 @@ export function App() {
           onFilterChange={setFilter}
           isLiveDb={isLiveDb}
           isLoadingLiveDb={isLoadingLiveDb}
-          followedIds={followedCommitteeIds}
-          onToggleFollow={handleToggleFollow}
+          followedIds={followedBodyIds}
+          totalFollowedCount={computedNotifs.totalFollowed}
+          onToggleFollow={handleToggleFollowBody}
         />
 
         <div key={activeTab} className="app-view-enter">
@@ -537,15 +586,29 @@ export function App() {
               kpis={kpis}
               filter={filter}
               committees={committees}
+              workingGroups={workingGroups}
               onNavigateTab={setActiveTab}
+              onSelectCommittee={(cId) =>
+                setFilter((prev) => ({ ...prev, groupCategory: 'ALL', committeeId: cId }))
+              }
               isFollowingSelected={Boolean(
-                selectedCommitteeObj && followedCommitteeIds.has(selectedCommitteeObj.id)
+                selectedCommitteeObj && followedBodyIds.has(selectedCommitteeObj.id)
               )}
-              onToggleFollow={handleToggleFollow}
+              followedBodyIds={followedBodyIds}
+              followedWgIds={followedWgIds}
+              onToggleFollow={handleToggleFollowBody}
+              onToggleFollowWg={handleToggleFollowWg}
             />
           )}
 
-          {activeTab === 'meetings' && <MeetingsView kpis={kpis} filter={filter} />}
+          {activeTab === 'meetings' && (
+            <MeetingsView
+              kpis={kpis}
+              filter={filter}
+              followedMeetingIds={followedMeetingIds}
+              onToggleFollowMeeting={handleToggleFollowMeeting}
+            />
+          )}
 
           {activeTab === 'members' && <MembersView kpis={kpis} filter={filter} />}
 

@@ -205,6 +205,64 @@ def get_committees():
         logger.error(f"Failed to fetch committees: {e}")
         raise HTTPException(status_code=500, detail=str(e))
 
+@app.get("/api/working-groups")
+def get_working_groups():
+    """Retrieve all active ETSI Working Groups / Sub-groups from DSDB.dbo.TAB_TB linked to their parent Technical Body"""
+    try:
+        with get_db_cursor("DSDB") as cursor:
+            tb_by_id, tb_by_key = get_tb_resolution_maps(cursor)
+            committees = get_committees()
+            comm_by_id = {c["id"]: c for c in committees}
+
+            sql = """
+            SELECT
+                t.TB_ID,
+                ISNULL(t.TB_NAME, t.TB_KEY1) as WG_CODE,
+                ISNULL(t.TB_TITLE, t.TB_NAME) as WG_TITLE,
+                t.TB_TYPE,
+                ISNULL(t.PARENT_TB_ID, 0) as PARENT_TB_ID,
+                ISNULL(p.TB_KEY1, p.TB_NAME) as PARENT_KEY,
+                ISNULL(p.TB_TYPE, '') as PARENT_TYPE
+            FROM dbo.TAB_TB t
+            LEFT JOIN dbo.TAB_TB p ON t.PARENT_TB_ID = p.TB_ID
+            WHERE t.TBS_CODE = 'ACTIVE'
+              AND t.PARENT_TB_ID IS NOT NULL
+              AND t.PARENT_TB_ID > 0
+              AND t.TB_TYPE IN ('WG', 'TG', 'AH', 'SUB', 'CC')
+            ORDER BY WG_CODE
+            """
+            cursor.execute(sql)
+            rows = cursor.fetchall()
+
+            wgs = []
+            for r in rows:
+                tb_id = r[0]
+                wg_code = (r[1] or '').strip()
+                wg_title = (r[2] or wg_code).strip()
+                wg_type = (r[3] or 'WG').strip()
+                parent_key = (r[5] or '').strip()
+                parent_type = (r[6] or '').strip()
+
+                c_id = tb_by_id.get(tb_id) or tb_by_key.get(parent_key) or (f"{parent_type}_{parent_key}".replace(" ", "_") if parent_key else "")
+                parent_comm = comm_by_id.get(c_id)
+                if not parent_comm:
+                    continue
+
+                wgs.append({
+                    "id": f"wg_{tb_id}",
+                    "tbId": tb_id,
+                    "code": wg_code,
+                    "name": wg_title,
+                    "type": wg_type,
+                    "committeeId": c_id,
+                    "parentCode": parent_comm["code"],
+                    "leadTechnicalOfficer": parent_comm["leadTechnicalOfficer"]
+                })
+            return wgs
+    except Exception as e:
+        logger.error(f"Failed to fetch working groups: {e}")
+        return []
+
 @app.get("/api/officials")
 def get_officials(committee_id: Optional[str] = None):
     """Retrieve real active officials (Leadership: Chairs, Vice-Chairs, Secretaries, Technical Officers, Support Assistants) from DSDB.dbo.abc_tb_official"""
@@ -293,6 +351,7 @@ def get_officials(committee_id: Optional[str] = None):
 
                 officials.append({
                     "id": f"off_{r[0]}_{idx}",
+                    "tbId": r[0],
                     "committeeId": c_id,
                     "name": full_name_with_title,
                     "cleanName": full_name_clean,
@@ -528,6 +587,8 @@ def get_meetings(year: int = 2025, limit: int = 3000):
 
                 meetings.append({
                     "id": f"mtg_{r[0]}",
+                    "tbId": tb_id_val,
+                    "subgroupName": subgroup_name,
                     "committeeId": c_id,
                     "name": meeting_title,
                     "date": date_str,
@@ -828,6 +889,7 @@ def get_live_bundle(year: int = 2026, refresh: bool = False):
 
     try:
         committees = get_committees()
+        working_groups = get_working_groups()
         officials = get_officials()
         work_items = get_work_items(year=y, limit=4000)
         meetings = get_meetings(year=y, limit=3000)
@@ -841,6 +903,7 @@ def get_live_bundle(year: int = 2026, refresh: bool = False):
             "server": DB_SERVER,
             "timestamp": datetime.datetime.now().isoformat(),
             "committees": committees,
+            "workingGroups": working_groups,
             "officials": officials,
             "workItems": work_items,
             "meetings": meetings,

@@ -8,11 +8,8 @@ import {
   Users,
   FileCheck,
   CheckCircle,
-  MapPin,
-  Laptop,
-  Layers,
-  ArrowUpDown,
-  Search
+  Search,
+  Bookmark
 } from 'lucide-react';
 import {
   ResponsiveContainer,
@@ -20,28 +17,31 @@ import {
   Pie,
   Cell,
   Tooltip,
-  Legend,
-  BarChart,
-  Bar,
-  XAxis,
-  YAxis,
-  CartesianGrid
+  Legend
 } from 'recharts';
 
 interface MeetingsViewProps {
   kpis: CompleteDashboardKPIs;
   filter: FilterState;
+  followedMeetingIds?: Set<string>;
+  onToggleFollowMeeting?: (meeting: Meeting) => void;
 }
 
-export const MeetingsView: React.FC<MeetingsViewProps> = ({ kpis, filter }) => {
+export const MeetingsView: React.FC<MeetingsViewProps> = ({
+  kpis,
+  filter,
+  followedMeetingIds,
+  onToggleFollowMeeting
+}) => {
   const [searchTerm, setSearchTerm] = useState('');
   const [typeFilter, setTypeFilter] = useState<'all' | 'PL' | 'ad_hoc'>('all');
+  const [followedOnly, setFollowedOnly] = useState(false);
   const [currentPage, setCurrentPage] = useState<number>(1);
   const pageSize = 50;
 
   useEffect(() => {
     setCurrentPage(1);
-  }, [searchTerm, typeFilter, filter.committeeId, filter.groupCategory, filter.year, filter.month]);
+  }, [searchTerm, typeFilter, followedOnly, filter.committeeId, filter.groupCategory, filter.year, filter.month]);
 
   const { meetings } = kpis;
 
@@ -49,9 +49,11 @@ export const MeetingsView: React.FC<MeetingsViewProps> = ({ kpis, filter }) => {
   const filteredList = meetings.meetingsList.filter((m) => {
     const matchesSearch =
       m.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      m.committeeId.toLowerCase().includes(searchTerm.toLowerCase());
+      m.committeeId.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      (m.subgroupName && m.subgroupName.toLowerCase().includes(searchTerm.toLowerCase()));
     const matchesType = typeFilter === 'all' || m.plenaryType === typeFilter;
-    return matchesSearch && matchesType;
+    const matchesFollowed = !followedOnly || Boolean(followedMeetingIds?.has(m.id));
+    return matchesSearch && matchesType && matchesFollowed;
   });
 
   // Chart data: Plenary vs Ad-hoc
@@ -242,6 +244,17 @@ export const MeetingsView: React.FC<MeetingsViewProps> = ({ kpis, filter }) => {
               <option value="PL">Plenary Only</option>
               <option value="ad_hoc">Ad-hoc Only</option>
             </select>
+            {followedMeetingIds && followedMeetingIds.size > 0 && (
+              <button
+                type="button"
+                onClick={() => setFollowedOnly((prev) => !prev)}
+                className={`btn-row-action !py-1.5 ${followedOnly ? 'following' : ''}`}
+                title="Show only followed meetings"
+              >
+                <Bookmark className="w-3.5 h-3.5" />
+                <span>Followed ({followedMeetingIds.size})</span>
+              </button>
+            )}
           </div>
         </div>
 
@@ -259,12 +272,13 @@ export const MeetingsView: React.FC<MeetingsViewProps> = ({ kpis, filter }) => {
                 <th className="text-right">Net Submitted</th>
                 <th className="text-right">Addressed</th>
                 <th className="text-center">Addressed %</th>
+                {onToggleFollowMeeting && <th className="text-right">Actions</th>}
               </tr>
             </thead>
             <tbody>
               {filteredList.length === 0 ? (
                 <tr>
-                  <td colSpan={10} className="py-8 text-center text-slate-400">
+                  <td colSpan={onToggleFollowMeeting ? 11 : 10} className="py-8 text-center text-slate-400">
                     No meetings found matching the selected filter.
                   </td>
                 </tr>
@@ -276,10 +290,18 @@ export const MeetingsView: React.FC<MeetingsViewProps> = ({ kpis, filter }) => {
                   const addressedRate = m.contributionsSubmitted > 0
                     ? Math.round((m.contributionsAddressed / m.contributionsSubmitted) * 100)
                     : 0;
+                  const isFollowingMtg = Boolean(followedMeetingIds?.has(m.id));
 
                   return (
                     <tr key={m.id} className="hover:bg-slate-50/80 transition-colors">
-                      <td className="py-3 px-4 font-bold text-slate-900">{m.name}</td>
+                      <td className="py-3 px-4 font-bold text-slate-900">
+                        <div>{m.name}</div>
+                        {m.subgroupName && (
+                          <div className="text-[11px] font-medium text-[#64748b] mt-0.5">
+                            Group: {m.subgroupName}
+                          </div>
+                        )}
+                      </td>
                       <td className="py-3 px-4 text-slate-600 whitespace-nowrap">{m.date}</td>
                       <td className="py-3 px-4">
                         <span
@@ -335,6 +357,22 @@ export const MeetingsView: React.FC<MeetingsViewProps> = ({ kpis, filter }) => {
                           {addressedRate}%
                         </span>
                       </td>
+                      {onToggleFollowMeeting && (
+                        <td className="py-3 px-4 text-right whitespace-nowrap">
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              onToggleFollowMeeting(m);
+                            }}
+                            title={isFollowingMtg ? 'Following - Click to unfollow meeting' : 'Follow this meeting'}
+                            className={`btn-row-action ${isFollowingMtg ? 'following' : ''}`}
+                          >
+                            <Bookmark className="w-3.5 h-3.5" />
+                            <span>{isFollowingMtg ? 'Following' : 'Follow'}</span>
+                          </button>
+                        </td>
+                      )}
                     </tr>
                   );
                 })

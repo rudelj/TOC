@@ -1,8 +1,9 @@
-import React from 'react';
+import React, { useMemo, useState, useEffect } from 'react';
 import { CompleteDashboardKPIs } from '../../utils/kpiEngine';
-import { FilterState, Committee } from '../../types';
+import { FilterState, Committee, WorkingGroup } from '../../types';
 import { KpiCard } from '../common/KpiCard';
 import { FollowGroupButton } from '../common/FollowGroupButton';
+import { Pagination } from '../common/Pagination';
 import {
   CalendarCheck,
   FileText,
@@ -12,9 +13,10 @@ import {
   Share2,
   AlertTriangle,
   ArrowUpRight,
-  TrendingUp,
   ShieldCheck,
-  CheckCircle2
+  Bookmark,
+  Search,
+  Users
 } from 'lucide-react';
 import {
   ResponsiveContainer,
@@ -33,20 +35,107 @@ interface OverviewViewProps {
   kpis: CompleteDashboardKPIs;
   filter: FilterState;
   committees: Committee[];
+  workingGroups?: WorkingGroup[];
   onNavigateTab: (tab: any) => void;
+  onSelectCommittee?: (committeeId: string) => void;
   isFollowingSelected?: boolean;
+  followedBodyIds?: Set<string>;
+  followedWgIds?: Set<string>;
   onToggleFollow?: (committee: Committee) => void;
+  onToggleFollowWg?: (wg: WorkingGroup) => void;
 }
 
 export const OverviewView: React.FC<OverviewViewProps> = ({
   kpis,
   filter,
   committees,
+  workingGroups = [],
   onNavigateTab,
+  onSelectCommittee,
   isFollowingSelected = false,
-  onToggleFollow
+  followedBodyIds,
+  followedWgIds,
+  onToggleFollow,
+  onToggleFollowWg
 }) => {
+  const [dirSearch, setDirSearch] = useState('');
+  const [dirType, setDirType] = useState<'ALL' | 'TC' | 'ISG' | 'SDG' | 'WG' | 'OTHER' | 'FOLLOWING'>('ALL');
+  const [dirPage, setDirPage] = useState(1);
+  const dirPageSize = 50;
+
+  useEffect(() => {
+    setDirPage(1);
+  }, [dirSearch, dirType, filter.committeeId, filter.groupCategory]);
+
   const selectedCommitteeObj = committees.find((c) => c.id === filter.committeeId);
+
+  const scopedWorkingGroups = useMemo(() => {
+    return workingGroups.filter((wg) => {
+      if (filter.committeeId !== 'ALL') return wg.committeeId === filter.committeeId;
+      if (filter.groupCategory !== 'ALL') {
+        const parent = committees.find((c) => c.id === wg.committeeId);
+        if (!parent) return false;
+        if (filter.groupCategory === 'OTHER') return parent.type === 'SC' || parent.type === 'TB';
+        return parent.type === filter.groupCategory;
+      }
+      return true;
+    });
+  }, [workingGroups, filter.committeeId, filter.groupCategory, committees]);
+
+  const directoryItems = useMemo(() => {
+    type DirRow =
+      | { kind: 'body'; item: Committee; code: string; name: string; type: string; parent: string; to: string; committeeId: string; isFollowing: boolean }
+      | { kind: 'wg'; item: WorkingGroup; code: string; name: string; type: string; parent: string; to: string; committeeId: string; isFollowing: boolean };
+
+    const rows: DirRow[] = [];
+    if (filter.committeeId === 'ALL') {
+      committees.forEach((c) => {
+        rows.push({
+          kind: 'body',
+          item: c,
+          code: c.code,
+          name: c.name,
+          type: c.type,
+          parent: 'ETSI Technical Body',
+          to: c.leadTechnicalOfficer,
+          committeeId: c.id,
+          isFollowing: Boolean(followedBodyIds?.has(c.id))
+        });
+      });
+    }
+    scopedWorkingGroups.forEach((wg) => {
+      rows.push({
+        kind: 'wg',
+        item: wg,
+        code: wg.code,
+        name: wg.name,
+        type: wg.type || 'WG',
+        parent: wg.parentCode,
+        to: wg.leadTechnicalOfficer,
+        committeeId: wg.committeeId,
+        isFollowing: Boolean(followedWgIds?.has(wg.id))
+      });
+    });
+
+    const q = dirSearch.trim().toLowerCase();
+    return rows.filter((r) => {
+      if (dirType === 'FOLLOWING' && !r.isFollowing) return false;
+      else if (dirType === 'WG' && r.kind !== 'wg') return false;
+      else if (dirType === 'TC' && !(r.kind === 'body' && r.type === 'TC')) return false;
+      else if (dirType === 'ISG' && !(r.kind === 'body' && r.type === 'ISG')) return false;
+      else if (dirType === 'SDG' && !(r.kind === 'body' && r.type === 'SDG')) return false;
+      else if (dirType === 'OTHER' && !(r.kind === 'body' && (r.type === 'SC' || r.type === 'TB'))) return false;
+
+      if (!q) return true;
+      return (
+        r.code.toLowerCase().includes(q) ||
+        r.name.toLowerCase().includes(q) ||
+        r.to.toLowerCase().includes(q) ||
+        r.parent.toLowerCase().includes(q)
+      );
+    });
+  }, [committees, scopedWorkingGroups, filter.committeeId, dirSearch, dirType, followedBodyIds, followedWgIds]);
+
   const committeeTitle = selectedCommitteeObj
     ? `${selectedCommitteeObj.code} (${selectedCommitteeObj.type}) - ${selectedCommitteeObj.name}`
     : filter.groupCategory === 'TC'
@@ -114,6 +203,33 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
           </div>
         </div>
       </div>
+
+      {/* Scoped Working Groups Quick-Follow Strip when a committee is selected */}
+      {selectedCommitteeObj && scopedWorkingGroups.length > 0 && onToggleFollowWg && (
+        <div className="bg-white rounded-[8px] border border-[#dbe2ea] px-4 py-3 shadow-[0_1px_2px_rgba(0,0,0,0.04)] flex flex-wrap items-center justify-between gap-2.5">
+          <div className="flex items-center gap-2 text-xs font-bold text-[#003764]">
+            <Users className="w-4 h-4 text-[#0066b2]" />
+            <span>Working Groups in {selectedCommitteeObj.code} ({scopedWorkingGroups.length}):</span>
+          </div>
+          <div className="flex flex-wrap items-center gap-2 flex-1">
+            {scopedWorkingGroups.map((wg) => {
+              const isWgFollowing = Boolean(followedWgIds?.has(wg.id));
+              return (
+                <button
+                  key={wg.id}
+                  type="button"
+                  onClick={() => onToggleFollowWg(wg)}
+                  title={`${wg.name} — Click to ${isWgFollowing ? 'unfollow' : 'follow'} Working Group alerts`}
+                  className={`btn-row-action ${isWgFollowing ? 'following' : ''}`}
+                >
+                  <Bookmark className="w-3 h-3" />
+                  <span>{wg.code}</span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
 
       {/* KPI Grid (clickable cards matching DS .stat-card) */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4">
@@ -453,6 +569,147 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
           </div>
         </div>
       </div>
+
+      {/* DSBI-style Technical Bodies & Working Groups Directory (Follow Subscriptions) */}
+      {(onToggleFollow || onToggleFollowWg) && (
+        <div className="ds-table-card">
+          <div className="ds-table-header-bar">
+            <div>
+              <h3 className="text-[0.95rem] font-bold text-[#1f2937] flex items-center gap-2">
+                <span>Technical Bodies &amp; Working Groups Directory</span>
+                <span className="text-[0.8rem] font-medium text-[#64748b]">
+                  ({directoryItems.length} result{directoryItems.length !== 1 ? 's' : ''})
+                </span>
+              </h3>
+              <p className="text-[11px] text-[#64748b] mt-0.5">
+                Follow any TC, ISG, SDG, or Working Group to track its meetings, WPM deliverables &amp; officials in Notification Center (cookies).
+              </p>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="flex flex-wrap items-center gap-1">
+                {(
+                  [
+                    { key: 'ALL', label: 'All' },
+                    { key: 'TC', label: 'TC' },
+                    { key: 'ISG', label: 'ISG' },
+                    { key: 'SDG', label: 'SDG' },
+                    { key: 'WG', label: `WGs (${scopedWorkingGroups.length})` },
+                    { key: 'OTHER', label: 'SC & TB' },
+                    { key: 'FOLLOWING', label: 'Following' }
+                  ] as const
+                ).map((pill) => (
+                  <button
+                    key={pill.key}
+                    type="button"
+                    onClick={() => setDirType(pill.key)}
+                    className={`px-2.5 py-1 rounded-full text-[11px] font-semibold border transition-colors cursor-pointer ${
+                      dirType === pill.key
+                        ? 'bg-[#003764] text-white border-[#003764]'
+                        : 'bg-white text-[#475569] border-[#dbe2ea] hover:border-[#0066b2] hover:text-[#0066b2]'
+                    }`}
+                  >
+                    {pill.label}
+                  </button>
+                ))}
+              </div>
+
+              <div className="relative">
+                <Search className="w-3.5 h-3.5 text-[#94a3b8] absolute left-2.5 top-2.5" />
+                <input
+                  type="text"
+                  value={dirSearch}
+                  onChange={(e) => setDirSearch(e.target.value)}
+                  placeholder="Search body, WG, or Lead TO..."
+                  className="ds-input !pl-8 !py-1.5 !text-xs !w-52"
+                />
+              </div>
+            </div>
+          </div>
+
+          <div className="overflow-x-auto max-h-[520px]">
+            <table className="ds-etsi-table">
+              <thead>
+                <tr>
+                  <th>Code / Name</th>
+                  <th>Type</th>
+                  <th>Parent / Scope</th>
+                  <th>Lead Technical Officer</th>
+                  <th className="text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                {directoryItems.length === 0 ? (
+                  <tr>
+                    <td colSpan={5} className="py-8 text-center text-slate-400">
+                      No technical bodies or working groups matching this filter.
+                    </td>
+                  </tr>
+                ) : (
+                  directoryItems
+                    .slice((dirPage - 1) * dirPageSize, dirPage * dirPageSize)
+                    .map((row) => (
+                      <tr
+                        key={`${row.kind}-${row.item.id}`}
+                        onClick={() => {
+                          if (onSelectCommittee) onSelectCommittee(row.committeeId);
+                        }}
+                        className="cursor-pointer"
+                      >
+                        <td>
+                          <div className="font-bold text-[#0066b2]">{row.code}</div>
+                          <div className="text-xs text-[#475569]">{row.name}</div>
+                        </td>
+                        <td>
+                          <span
+                            className={`px-2 py-0.5 rounded text-[10px] font-bold border ${
+                              row.kind === 'wg'
+                                ? 'bg-[#eff6ff] text-[#1d4ed8] border-[#bfdbfe]'
+                                : row.type === 'ISG'
+                                ? 'bg-[#e0f2fe] text-[#0369a1] border-[#bae6fd]'
+                                : row.type === 'SDG'
+                                ? 'bg-[#dcfce7] text-[#15803d] border-[#bbf7d0]'
+                                : 'bg-[#f1f5f9] text-[#003764] border-[#cbd5e1]'
+                            }`}
+                          >
+                            {row.type}
+                          </span>
+                        </td>
+                        <td className="text-xs text-[#64748b]">{row.parent}</td>
+                        <td className="text-xs font-medium text-[#1f2937]">{row.to}</td>
+                        <td className="text-right whitespace-nowrap">
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              if (row.kind === 'body' && onToggleFollow) {
+                                onToggleFollow(row.item);
+                              } else if (row.kind === 'wg' && onToggleFollowWg) {
+                                onToggleFollowWg(row.item);
+                              }
+                            }}
+                            title={row.isFollowing ? `Following - Click to unfollow ${row.code}` : `Follow ${row.code}`}
+                            className={`btn-row-action ${row.isFollowing ? 'following' : ''}`}
+                          >
+                            <Bookmark className="w-3.5 h-3.5" />
+                            <span>{row.isFollowing ? 'Following' : 'Follow'}</span>
+                          </button>
+                        </td>
+                      </tr>
+                    ))
+                )}
+              </tbody>
+            </table>
+          </div>
+
+          <Pagination
+            currentPage={dirPage}
+            totalItems={directoryItems.length}
+            pageSize={dirPageSize}
+            onPageChange={setDirPage}
+          />
+        </div>
+      )}
     </div>
   );
 };

@@ -264,6 +264,43 @@ body {
   animation: slideUp 0.2s ease;
 }
 
+/* ==================== DSBI FOLLOW & ROW ACTION BUTTONS ==================== */
+.btn-row-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  font-size: 0.77rem;
+  font-weight: 500;
+  font-family: inherit;
+  color: #475569;
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
+  border-radius: 4px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  white-space: nowrap;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
+}
+
+.btn-row-action:hover {
+  background: #f1f5f9;
+  border-color: var(--etsi-blue);
+  color: var(--etsi-blue);
+}
+
+.btn-row-action.following {
+  background: #eff6ff;
+  border-color: #3b82f6;
+  color: #1d4ed8;
+  font-weight: 600;
+}
+
+.btn-row-action.following svg {
+  fill: #1d4ed8;
+  stroke: #1d4ed8;
+}
+
 /* Custom scrollbars matching DSBI */
 ::-webkit-scrollbar {
   width: 6px;

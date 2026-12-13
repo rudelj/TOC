@@ -8,6 +8,18 @@ export interface Committee {
   description: string;
   leadTechnicalOfficer: string;
   subgroupsCount?: number;
+  tbId?: number;
+}
+
+export interface WorkingGroup {
+  id: string;
+  tbId: number;
+  code: string;
+  name: string;
+  type: string; // WG, TG, AH, SUB, CC
+  committeeId: string;
+  parentCode: string;
+  leadTechnicalOfficer: string;
 }
 
 export type MeetingPlenaryType = 'PL' | 'ad_hoc';
@@ -16,6 +28,8 @@ export type MeetingBodyType = 'WG' | 'TC';
 
 export interface Meeting {
   id: string;
+  tbId?: number;
+  subgroupName?: string;
   committeeId: string;
   name: string;
   date: string; // YYYY-MM-DD
@@ -121,6 +135,7 @@ export type OfficialRole =
 
 export interface Official {
   id: string;
+  tbId?: number;
   committeeId: string;
   name: string;
   cleanName?: string;

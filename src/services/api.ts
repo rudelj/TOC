@@ -1,4 +1,4 @@
-import { Committee, Meeting, WorkItem, Official, LiaisonStatement, Contribution, Member } from '../types';
+import { Committee, WorkingGroup, Meeting, WorkItem, Official, LiaisonStatement, Contribution, Member } from '../types';
 
 export interface LiveBundleResponse {
   source: string;
@@ -6,6 +6,7 @@ export interface LiveBundleResponse {
   server: string;
   timestamp: string;
   committees?: Committee[];
+  workingGroups?: WorkingGroup[];
   officials?: Official[];
   workItems?: WorkItem[];
   meetings?: Meeting[];

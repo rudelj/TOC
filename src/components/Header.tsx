@@ -1,6 +1,6 @@
 import React from 'react';
 import { Share2, Check } from 'lucide-react';
-import { Committee } from '../types';
+import { Committee, Meeting, WorkingGroup } from '../types';
 import { TabKey } from './NavigationTabs';
 import { NotificationCenter } from './NotificationCenter';
 import {
@@ -15,16 +15,20 @@ interface HeaderProps {
   onShareLink: () => void;
   copiedLink?: boolean;
   committees: Committee[];
+  workingGroups: WorkingGroup[];
+  meetings: Meeting[];
   selectedCommittee?: Committee;
   notifPrefs: TocNotificationPreferences;
   computedNotifs: ComputedNotificationsResult;
   onOpenNotifPanel: () => void;
-  onToggleFollow: (committee: Committee) => void;
+  onToggleFollowBody: (committee: Committee) => void;
+  onToggleFollowWg: (wg: WorkingGroup) => void;
+  onToggleFollowMeeting: (meeting: Meeting) => void;
   onSelectOfficerProfile: (officerName: string) => void;
   onFollowOfficerGroups: (officerName: string) => void;
-  onToggleGroupChannel: (committeeId: string, channel: NotificationChannel) => void;
+  onToggleEntityChannel: (collection: 'bodies' | 'wgs', entityId: string, channel: NotificationChannel) => void;
   onDismissNotifItem: (itemId: string) => void;
-  onClearNotifTab: (tab: 'meetings' | 'governance', visibleItemIds: string[]) => void;
+  onClearNotifTab: (tab: 'meetings' | 'datachanges', visibleItemIds: string[]) => void;
   onUnfollowAll: () => void;
   onNavigateFromNotif: (committeeId: string, tab: TabKey) => void;
 }
@@ -35,14 +39,18 @@ export const Header: React.FC<HeaderProps> = ({
   onShareLink,
   copiedLink = false,
   committees,
+  workingGroups,
+  meetings,
   selectedCommittee,
   notifPrefs,
   computedNotifs,
   onOpenNotifPanel,
-  onToggleFollow,
+  onToggleFollowBody,
+  onToggleFollowWg,
+  onToggleFollowMeeting,
   onSelectOfficerProfile,
   onFollowOfficerGroups,
-  onToggleGroupChannel,
+  onToggleEntityChannel,
   onDismissNotifItem,
   onClearNotifTab,
   onUnfollowAll,
@@ -99,17 +107,21 @@ export const Header: React.FC<HeaderProps> = ({
               )}
             </button>
 
-            {/* DS Cookie-Based Notification Center */}
+            {/* DSBI Cookie-Based Notification Center */}
             <NotificationCenter
               prefs={notifPrefs}
               computed={computedNotifs}
               committees={committees}
+              workingGroups={workingGroups}
+              meetings={meetings}
               selectedCommittee={selectedCommittee}
               onOpenPanel={onOpenNotifPanel}
-              onToggleFollow={onToggleFollow}
+              onToggleFollowBody={onToggleFollowBody}
+              onToggleFollowWg={onToggleFollowWg}
+              onToggleFollowMeeting={onToggleFollowMeeting}
               onSelectOfficerProfile={onSelectOfficerProfile}
               onFollowOfficerGroups={onFollowOfficerGroups}
-              onToggleGroupChannel={onToggleGroupChannel}
+              onToggleEntityChannel={onToggleEntityChannel}
               onDismissItem={onDismissNotifItem}
               onClearTab={onClearNotifTab}
               onUnfollowAll={onUnfollowAll}

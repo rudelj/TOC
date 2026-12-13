@@ -11,6 +11,7 @@ interface FilterPanelProps {
   isLiveDb?: boolean;
   isLoadingLiveDb?: boolean;
   followedIds?: Set<string>;
+  totalFollowedCount?: number;
   onToggleFollow?: (committee: Committee) => void;
 }
 
@@ -21,6 +22,7 @@ export const FilterPanel: React.FC<FilterPanelProps> = ({
   isLiveDb = false,
   isLoadingLiveDb = false,
   followedIds,
+  totalFollowedCount,
   onToggleFollow
 }) => {
   const currentCategory: GroupCategoryFilter = filter.groupCategory || 'ALL';
@@ -285,12 +287,11 @@ export const FilterPanel: React.FC<FilterPanelProps> = ({
               )}
             </>
           ) : (
-            followedIds &&
-            followedIds.size > 0 && (
+            (totalFollowedCount ?? followedIds?.size ?? 0) > 0 && (
               <span className="inline-flex items-center gap-1 bg-[#eff6ff] border border-[#bfdbfe] text-[#1d4ed8] px-2.5 py-0.5 rounded-full font-semibold">
                 <Bookmark className="w-3 h-3 fill-[#2563eb]" />
                 <span>
-                  Following {followedIds.size} {followedIds.size > 1 ? 'groups' : 'group'}
+                  Following {totalFollowedCount ?? followedIds?.size} {(totalFollowedCount ?? followedIds?.size ?? 0) > 1 ? 'items' : 'item'}
                 </span>
               </span>
             )
