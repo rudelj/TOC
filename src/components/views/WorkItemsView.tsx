@@ -22,7 +22,11 @@ import {
   Layers,
   FileDown,
   Info,
-  X
+  X,
+  Mail,
+  Send,
+  Copy,
+  ShieldAlert
 } from 'lucide-react';
 import {
   ResponsiveContainer,
@@ -69,6 +73,91 @@ export const WorkItemsView: React.FC<WorkItemsViewProps> = ({ kpis, filter, comm
   const lateWIsCount = useMemo(() => {
     return workItems.workItemsList.filter((wi) => wi.isLate).length;
   }, [workItems.workItemsList]);
+
+  // --- Standardization Milestone Schedule & Intelligent Communication Dispatcher ---
+  interface MilestoneRow {
+    pos: number;
+    code: string;
+    name: string;
+    achievedDate: string | null;
+    targetDate: string;
+  }
+  type DispatcherMode = 'smart' | 'tb_chair' | 'has_consultant';
+
+  const [scheduleWi, setScheduleWi] = useState<WorkItem | null>(null);
+  const [scheduleRows, setScheduleRows] = useState<MilestoneRow[]>([]);
+  const [scheduleToast, setScheduleToast] = useState<string | null>(null);
+  const [dispatcherWi, setDispatcherWi] = useState<WorkItem | null>(null);
+  const [dispatcherMode, setDispatcherMode] = useState<DispatcherMode>('tb_chair');
+  const [dispatcherForm, setDispatcherForm] = useState({ to: '', cc: '', subject: '', body: '' });
+
+  const openScheduleModal = (wi: WorkItem) => {
+    const baseDate = wi.targetDate ? new Date(wi.targetDate) : new Date();
+    const fmt = (d: Date) => d.toISOString().slice(0, 10);
+    const addDays = (d: Date, days: number) => {
+      const n = new Date(d);
+      n.setDate(n.getDate() + days);
+      return fmt(n);
+    };
+    setScheduleRows([
+      { pos: 1, code: '0', name: 'WI creation', achievedDate: addDays(baseDate, -180), targetDate: '' },
+      { pos: 3, code: '0 p', name: 'WI proposed to TB', achievedDate: addDays(baseDate, -170), targetDate: '' },
+      { pos: 4, code: '0 a', name: 'Work item adopted', achievedDate: addDays(baseDate, -150), targetDate: '' },
+      { pos: 5, code: '1', name: 'Start of work', achievedDate: addDays(baseDate, -140), targetDate: '' },
+      { pos: 6, code: '2', name: 'Early draft', achievedDate: addDays(baseDate, -90), targetDate: '' },
+      { pos: 9, code: '4', name: 'Stable draft', achievedDate: null, targetDate: fmt(baseDate) },
+      { pos: 10, code: '6', name: 'Final draft', achievedDate: null, targetDate: addDays(baseDate, 60) },
+      { pos: 12, code: '8', name: 'Final draft endorsed by the Technical Group', achievedDate: null, targetDate: addDays(baseDate, 90) },
+      { pos: 13, code: '8 A', name: 'Final draft registered by ETSI Secretariat', achievedDate: null, targetDate: addDays(baseDate, 104) },
+      { pos: 14, code: '12', name: 'Publication', achievedDate: null, targetDate: addDays(baseDate, 134) },
+    ]);
+    setScheduleWi(wi);
+  };
+
+  const handleUpdateMilestoneDate = (pos: number, newDate: string) => {
+    setScheduleRows((prev) => prev.map((r) => (r.pos === pos ? { ...r, targetDate: newDate } : r)));
+    setScheduleToast(`Milestone #${pos} target date updated to ${newDate}`);
+    setTimeout(() => setScheduleToast(null), 2600);
+  };
+
+  const openDispatcherModal = (wi: WorkItem, mode: DispatcherMode = 'tb_chair') => {
+    setDispatcherMode(mode);
+    setDispatcherWi(wi);
+    const rappName = wi.rapporteur?.name || 'Rapporteur';
+    const rappEmail = wi.rapporteur?.email || '';
+    const refLabel = `${wi.reference}${wi.etsiNumber ? ` (${wi.etsiNumber})` : ''}`;
+    const targetStr = wi.targetDate || 'N/A';
+
+    if (mode === 'tb_chair') {
+      setDispatcherForm({
+        to: 'TB Chair & Vice-Chairs',
+        cc: rappEmail ? `${rappEmail}, ETSI Technical Officer` : 'ETSI Technical Officer',
+        subject: `[ETSI TB Officials] TB Approval Rescheduling Action - ${refLabel}`,
+        body: `Dear TB Chairman and Officials,\n\nRegarding Work Item: ${refLabel} - "${wi.title}".\n\nThe Work Programme schedule shows that the target date for the "${wi.nextMilestone || 'TB approval'}" milestone (${targetStr}) requires attention.\n\nIn accordance with ETSI Technical Working Procedures (Directives Cl. 2.2), please note that the Rapporteur (${rappName}) is not empowered to postpone or modify the TB Approval date unilaterally.\n\nBest regards,\nETSI Technical Officer`,
+      });
+    } else if (mode === 'has_consultant') {
+      setDispatcherForm({
+        to: 'HAS / EC Consultant',
+        cc: rappEmail ? `${rappEmail}, ETSI Technical Officer` : 'ETSI Technical Officer',
+        subject: `[ETSI HEN Assessment] ${refLabel} - ${wi.nextMilestone || 'Milestone Review'}`,
+        body: `Dear HAS / EC Consultant,\n\nPlease find an update regarding Work Item ${refLabel} - "${wi.title}".\n\nCurrent Milestone: ${wi.nextMilestone || 'In Progress'}\nTarget Date: ${targetStr}\nRapporteur: ${rappName}\n\nBest regards,\nETSI Technical Officer`,
+      });
+    } else {
+      setDispatcherForm({
+        to: rappEmail || rappName,
+        cc: 'ETSI Technical Officer',
+        subject: `[ETSI Work Programme] Action Required: ${refLabel}`,
+        body: `Dear ${rappName},\n\nThis is a reminder regarding Work Item ${refLabel} - "${wi.title}".\n\nNext Milestone: ${wi.nextMilestone || 'Drafting'}\nTarget Date: ${targetStr}\n\nPlease review and update the schedule accordingly.\n\nBest regards,\nETSI Technical Officer`,
+      });
+    }
+  };
+
+  const copyDispatcherText = () => {
+    const full = `To: ${dispatcherForm.to}\nCC: ${dispatcherForm.cc}\nSubject: ${dispatcherForm.subject}\n\n${dispatcherForm.body}`;
+    navigator.clipboard?.writeText(full);
+    setScheduleToast('Message copied to clipboard');
+    setTimeout(() => setScheduleToast(null), 2400);
+  };
 
   // Chart data: Active WIs by deliverable type
   const deliverableBarData = Object.entries(workItems.activeWIsByType).map(([type, count]) => ({
@@ -370,12 +459,13 @@ export const WorkItemsView: React.FC<WorkItemsViewProps> = ({ kpis, filter, comm
                 <th>Status & Next Milestone</th>
                 <th>Schedule Targets</th>
                 <th className="text-center">Links</th>
+                <th className="text-center">Actions</th>
               </tr>
             </thead>
             <tbody>
               {filteredWorkItems.length === 0 ? (
                 <tr>
-                  <td colSpan={6} className="py-12 text-center text-slate-400">
+                  <td colSpan={7} className="py-12 text-center text-slate-400">
                     No work items found matching this selection.
                   </td>
                 </tr>
@@ -530,6 +620,33 @@ export const WorkItemsView: React.FC<WorkItemsViewProps> = ({ kpis, filter, comm
                               <FileDown className="w-3.5 h-3.5" />
                             </a>
                           )}
+                        </div>
+                      </td>
+                      <td className="text-center">
+                        <div className="flex items-center justify-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              openScheduleModal(wi);
+                            }}
+                            title="Standardization Milestone Schedule (WPMDB)"
+                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded border border-[#cbd5e1] bg-white hover:border-[#0066b2] hover:bg-[#f0f7ff] text-[#003764] text-[11px] font-semibold transition-colors"
+                          >
+                            <Calendar className="w-3.5 h-3.5 text-[#0066b2]" />
+                            <span>Schedule</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              openDispatcherModal(wi, 'tb_chair');
+                            }}
+                            title="Intelligent Communication Dispatcher"
+                            className="p-1.5 rounded border border-[#cbd5e1] bg-white hover:border-[#0066b2] hover:bg-[#f0f7ff] text-[#003764] transition-colors"
+                          >
+                            <Mail className="w-3.5 h-3.5 text-[#0066b2]" />
+                          </button>
                         </div>
                       </td>
                     </tr>
@@ -724,6 +841,247 @@ export const WorkItemsView: React.FC<WorkItemsViewProps> = ({ kpis, filter, comm
                   Close
                 </button>
               </div>
+            </div>
+          </div>
+        </div>
+      )}
+      {/* ============================================================ */}
+      {/* MODAL 1: STANDARDIZATION MILESTONE SCHEDULE (WPMDB)          */}
+      {/* ============================================================ */}
+      {scheduleWi && (
+        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-[1px] flex items-center justify-center p-4">
+          <div className="bg-white rounded-[12px] shadow-2xl border border-[#dbe2ea] w-full max-w-5xl max-h-[90vh] flex flex-col overflow-hidden">
+            <div className="bg-[#003764] text-white px-6 py-4 flex items-start justify-between gap-4">
+              <div>
+                <div className="flex items-center gap-2.5 flex-wrap">
+                  <span className="text-base font-bold">{scheduleWi.reference}</span>
+                  {scheduleWi.etsiNumber && (
+                    <span className="px-2 py-0.5 rounded bg-[#0066b2] text-white text-xs font-semibold">
+                      {scheduleWi.etsiNumber}
+                    </span>
+                  )}
+                </div>
+                <p className="text-xs text-[#c7d8ed] mt-1">{scheduleWi.title}</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setScheduleWi(null)}
+                className="text-white/80 hover:text-white p-1"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className="px-6 py-3 bg-[#f8fafc] border-b border-[#dbe2ea] flex flex-wrap items-center justify-between gap-3">
+              <div className="text-xs text-[#1f2937]">
+                <span className="text-[#64748b]">Rapporteur: </span>
+                <span className="font-bold text-[#003764]">
+                  {scheduleWi.rapporteur?.name || 'Unassigned'}
+                  {scheduleWi.rapporteur?.email ? ` (${scheduleWi.rapporteur.email})` : ''}
+                </span>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => openDispatcherModal(scheduleWi, 'smart')}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded border border-[#0066b2]/30 bg-white hover:bg-[#f0f7ff] text-[#0066b2] text-xs font-semibold"
+                >
+                  <Mail className="w-3.5 h-3.5" />
+                  <span>Smart Role Dispatcher</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => openDispatcherModal(scheduleWi, 'tb_chair')}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded border border-purple-300 bg-purple-50 hover:bg-purple-100 text-purple-700 text-xs font-semibold"
+                >
+                  <ShieldAlert className="w-3.5 h-3.5" />
+                  <span>TB Chair (Cl. 2.2)</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => openDispatcherModal(scheduleWi, 'has_consultant')}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded border border-indigo-300 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-semibold"
+                >
+                  <Building className="w-3.5 h-3.5" />
+                  <span>HAS / EC Consultant</span>
+                </button>
+              </div>
+            </div>
+
+            <div className="p-6 overflow-y-auto flex-1">
+              <h4 className="text-[11px] font-bold uppercase tracking-wider text-[#64748b] mb-3">
+                Standardization Milestone Schedule (WPMDB)
+              </h4>
+              <div className="border border-[#dbe2ea] rounded-[8px] overflow-hidden">
+                <table className="w-full text-left text-xs">
+                  <thead className="bg-[#f8fafc] text-[#64748b] uppercase border-b border-[#dbe2ea]">
+                    <tr>
+                      <th className="px-4 py-2.5">POS</th>
+                      <th className="px-4 py-2.5">CODE</th>
+                      <th className="px-4 py-2.5">MILESTONE NAME</th>
+                      <th className="px-4 py-2.5">ACHIEVED DATE</th>
+                      <th className="px-4 py-2.5">TARGET DATE</th>
+                      <th className="px-4 py-2.5 text-right">ACTION</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[#dbe2ea]">
+                    {scheduleRows.map((row) => (
+                      <tr key={row.pos} className="hover:bg-[#f1f7fc]">
+                        <td className="px-4 py-2.5 font-mono text-[#64748b]">{row.pos}</td>
+                        <td className="px-4 py-2.5 font-mono font-semibold text-[#003764]">{row.code}</td>
+                        <td className="px-4 py-2.5 font-medium text-[#1f2937]">{row.name}</td>
+                        <td className="px-4 py-2.5 font-mono text-[#64748b]">{row.achievedDate || '-'}</td>
+                        <td className="px-4 py-2.5">
+                          {row.achievedDate ? (
+                            <span className="italic text-[#64748b]">Achieved</span>
+                          ) : (
+                            <input
+                              type="date"
+                              value={row.targetDate}
+                              onChange={(e) => {
+                                const val = e.target.value;
+                                setScheduleRows((prev) =>
+                                  prev.map((r) => (r.pos === row.pos ? { ...r, targetDate: val } : r))
+                                );
+                              }}
+                              className="px-2.5 py-1 border border-[#cbd5e1] rounded text-xs font-mono text-[#1f2937]"
+                            />
+                          )}
+                        </td>
+                        <td className="px-4 py-2.5 text-right">
+                          {!row.achievedDate && (
+                            <button
+                              type="button"
+                              onClick={() => handleUpdateMilestoneDate(row.pos, row.targetDate)}
+                              className="px-3 py-1 rounded bg-[#0066b2] hover:bg-[#005a9c] text-white text-xs font-semibold"
+                            >
+                              Update
+                            </button>
+                          )}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            <div className="px-6 py-3 bg-[#f8fafc] border-t border-[#dbe2ea] flex items-center justify-between">
+              <span className="text-xs text-[#16a34a] font-semibold">{scheduleToast || ''}</span>
+              <button
+                type="button"
+                onClick={() => setScheduleWi(null)}
+                className="px-4 py-1.5 rounded border border-[#cbd5e1] bg-white hover:bg-slate-50 text-xs font-semibold text-[#1f2937]"
+              >
+                Close
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ============================================================ */}
+      {/* MODAL 2: INTELLIGENT COMMUNICATION DISPATCHER                */}
+      {/* ============================================================ */}
+      {dispatcherWi && (
+        <div className="fixed inset-0 z-[60] bg-slate-900/50 backdrop-blur-[1px] flex items-center justify-center p-4">
+          <div className="bg-white rounded-[12px] shadow-2xl border border-[#dbe2ea] w-full max-w-2xl overflow-hidden">
+            <div className="px-6 py-4 border-b border-[#dbe2ea] flex items-start justify-between">
+              <div>
+                <div className="flex items-center gap-2 text-[#003764] font-bold text-base">
+                  <Mail className="w-5 h-5 text-[#0066b2]" />
+                  <span>Intelligent Communication Dispatcher</span>
+                </div>
+                <span className="inline-block mt-1.5 px-2.5 py-0.5 rounded-full bg-purple-100 text-purple-700 text-[11px] font-semibold">
+                  {dispatcherMode === 'tb_chair'
+                    ? 'Standard TB Approval Overdue (To TB Chair & Officials)'
+                    : dispatcherMode === 'has_consultant'
+                    ? 'HAS / EC Consultant Assessment'
+                    : 'Smart Role Dispatcher (To Rapporteur)'}
+                </span>
+              </div>
+              <button type="button" onClick={() => setDispatcherWi(null)} className="text-[#64748b] hover:text-[#1f2937]">
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className="p-6 space-y-4">
+              {dispatcherMode === 'tb_chair' && (
+                <div className="p-3 rounded-[8px] bg-purple-50 border border-purple-200 text-xs text-purple-800 flex items-start gap-2">
+                  <ShieldAlert className="w-4 h-4 text-purple-600 shrink-0 mt-0.5" />
+                  <span>
+                    ETSI Directives Rule (Cl. 2.2): The Rapporteur cannot alter the &lsquo;TB approval&rsquo; milestone. Only the TB Chair / Plenary has the authority to reschedule TB Approval.
+                  </span>
+                </div>
+              )}
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-semibold text-[#64748b] mb-1">To (Addressees):</label>
+                  <input
+                    type="text"
+                    value={dispatcherForm.to}
+                    onChange={(e) => setDispatcherForm({ ...dispatcherForm, to: e.target.value })}
+                    className="w-full px-3 py-1.5 text-xs border border-[#dbe2ea] rounded-[6px] text-[#1f2937]"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-[#64748b] mb-1">CC (Copied):</label>
+                  <input
+                    type="text"
+                    value={dispatcherForm.cc}
+                    onChange={(e) => setDispatcherForm({ ...dispatcherForm, cc: e.target.value })}
+                    className="w-full px-3 py-1.5 text-xs border border-[#dbe2ea] rounded-[6px] text-[#1f2937]"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-[#64748b] mb-1">Subject:</label>
+                <input
+                  type="text"
+                  value={dispatcherForm.subject}
+                  onChange={(e) => setDispatcherForm({ ...dispatcherForm, subject: e.target.value })}
+                  className="w-full px-3 py-1.5 text-xs border border-[#dbe2ea] rounded-[6px] font-semibold text-[#1f2937]"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-[#64748b] mb-1">Message Body:</label>
+                <textarea
+                  rows={8}
+                  value={dispatcherForm.body}
+                  onChange={(e) => setDispatcherForm({ ...dispatcherForm, body: e.target.value })}
+                  className="w-full px-3 py-2 text-xs font-mono border border-[#dbe2ea] rounded-[6px] text-[#1f2937]"
+                />
+              </div>
+            </div>
+
+            <div className="px-6 py-3 bg-[#f8fafc] border-t border-[#dbe2ea] flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <a
+                  href={`mailto:${encodeURIComponent(dispatcherForm.to)}?cc=${encodeURIComponent(dispatcherForm.cc)}&subject=${encodeURIComponent(dispatcherForm.subject)}&body=${encodeURIComponent(dispatcherForm.body)}`}
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-[6px] bg-[#0066b2] hover:bg-[#005a9c] text-white text-xs font-semibold"
+                >
+                  <Send className="w-3.5 h-3.5" />
+                  <span>Open in Outlook</span>
+                </a>
+                <button
+                  type="button"
+                  onClick={copyDispatcherText}
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-[6px] bg-[#1f2937] hover:bg-[#0f172a] text-white text-xs font-semibold"
+                >
+                  <Copy className="w-3.5 h-3.5" />
+                  <span>Copy Text</span>
+                </button>
+              </div>
+              <button
+                type="button"
+                onClick={() => setDispatcherWi(null)}
+                className="px-4 py-2 rounded-[6px] border border-[#cbd5e1] bg-white hover:bg-slate-50 text-xs font-semibold text-[#1f2937]"
+              >
+                Close
+              </button>
             </div>
           </div>
         </div>
