@@ -92,7 +92,8 @@ export const WorkItemsView: React.FC<WorkItemsViewProps> = ({ kpis, filter, comm
   const [dispatcherForm, setDispatcherForm] = useState({ to: '', cc: '', subject: '', body: '' });
 
   const openScheduleModal = (wi: WorkItem) => {
-    const baseDate = wi.targetDate ? new Date(wi.targetDate) : new Date();
+    const rawTarget = wi.milestones?.find((m) => m.targetDate)?.targetDate;
+    const baseDate = rawTarget ? new Date(rawTarget) : new Date();
     const fmt = (d: Date) => d.toISOString().slice(0, 10);
     const addDays = (d: Date, days: number) => {
       const n = new Date(d);
@@ -126,28 +127,29 @@ export const WorkItemsView: React.FC<WorkItemsViewProps> = ({ kpis, filter, comm
     const rappName = wi.rapporteur?.name || 'Rapporteur';
     const rappEmail = wi.rapporteur?.email || '';
     const refLabel = `${wi.reference}${wi.etsiNumber ? ` (${wi.etsiNumber})` : ''}`;
-    const targetStr = wi.targetDate || 'N/A';
+    const targetStr = wi.milestones?.find((m) => m.targetDate)?.targetDate || 'N/A';
+    const nextMs = wi.status || 'Milestone Review';
 
     if (mode === 'tb_chair') {
       setDispatcherForm({
         to: 'TB Chair & Vice-Chairs',
         cc: rappEmail ? `${rappEmail}, ETSI Technical Officer` : 'ETSI Technical Officer',
         subject: `[ETSI TB Officials] TB Approval Rescheduling Action - ${refLabel}`,
-        body: `Dear TB Chairman and Officials,\n\nRegarding Work Item: ${refLabel} - "${wi.title}".\n\nThe Work Programme schedule shows that the target date for the "${wi.nextMilestone || 'TB approval'}" milestone (${targetStr}) requires attention.\n\nIn accordance with ETSI Technical Working Procedures (Directives Cl. 2.2), please note that the Rapporteur (${rappName}) is not empowered to postpone or modify the TB Approval date unilaterally.\n\nBest regards,\nETSI Technical Officer`,
+        body: `Dear TB Chairman and Officials,\n\nRegarding Work Item: ${refLabel} - "${wi.title}".\n\nThe Work Programme schedule shows that the target date for the "${nextMs}" milestone (${targetStr}) requires attention.\n\nIn accordance with ETSI Technical Working Procedures (Directives Cl. 2.2), please note that the Rapporteur (${rappName}) is not empowered to postpone or modify the TB Approval date unilaterally.\n\nBest regards,\nETSI Technical Officer`,
       });
     } else if (mode === 'has_consultant') {
       setDispatcherForm({
         to: 'HAS / EC Consultant',
         cc: rappEmail ? `${rappEmail}, ETSI Technical Officer` : 'ETSI Technical Officer',
-        subject: `[ETSI HEN Assessment] ${refLabel} - ${wi.nextMilestone || 'Milestone Review'}`,
-        body: `Dear HAS / EC Consultant,\n\nPlease find an update regarding Work Item ${refLabel} - "${wi.title}".\n\nCurrent Milestone: ${wi.nextMilestone || 'In Progress'}\nTarget Date: ${targetStr}\nRapporteur: ${rappName}\n\nBest regards,\nETSI Technical Officer`,
+        subject: `[ETSI HEN Assessment] ${refLabel} - ${nextMs}`,
+        body: `Dear HAS / EC Consultant,\n\nPlease find an update regarding Work Item ${refLabel} - "${wi.title}".\n\nCurrent Milestone: ${nextMs}\nTarget Date: ${targetStr}\nRapporteur: ${rappName}\n\nBest regards,\nETSI Technical Officer`,
       });
     } else {
       setDispatcherForm({
         to: rappEmail || rappName,
         cc: 'ETSI Technical Officer',
         subject: `[ETSI Work Programme] Action Required: ${refLabel}`,
-        body: `Dear ${rappName},\n\nThis is a reminder regarding Work Item ${refLabel} - "${wi.title}".\n\nNext Milestone: ${wi.nextMilestone || 'Drafting'}\nTarget Date: ${targetStr}\n\nPlease review and update the schedule accordingly.\n\nBest regards,\nETSI Technical Officer`,
+        body: `Dear ${rappName},\n\nThis is a reminder regarding Work Item ${refLabel} - "${wi.title}".\n\nNext Milestone: ${nextMs}\nTarget Date: ${targetStr}\n\nPlease review and update the schedule accordingly.\n\nBest regards,\nETSI Technical Officer`,
       });
     }
   };
