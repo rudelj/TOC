@@ -1,9 +1,11 @@
 from fastapi import FastAPI, Query, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import JSONResponse
 import re
 import logging
 import threading
+from concurrent.futures import ThreadPoolExecutor
 from typing import Optional, List, Dict, Any
 import datetime
 from .db import get_db_cursor, DB_SERVER
@@ -51,6 +53,7 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+app.add_middleware(GZipMiddleware, minimum_size=1000)
 
 def serialize_row(val: Any) -> Any:
     if isinstance(val, (datetime.date, datetime.datetime)):
@@ -440,9 +443,25 @@ def get_work_items(committee_id: Optional[str] = None, year: int = 2026, limit: 
 
                 raw_status = (r[12] or '').strip()
                 raw_status_lower = raw_status.lower()
+                is_inactive = any(
+                    k in raw_status_lower
+                    for k in (
+                        'published',
+                        'stopped',
+                        'abandoned',
+                        'withdrawn',
+                        'completed',
+                        'archived',
+                        'inactive',
+                        'waiting for publication',
+                        'approval',
+                        'publication'
+                    )
+                )
                 status = 'published' if 'published' in raw_status_lower else \
-                         'stopped' if r[22] == 'Y' else \
-                         'new' if 'proposed' in raw_status_lower or 'adopted' in raw_status_lower else 'active'
+                         'stopped' if (r[22] == 'Y' or 'stopped' in raw_status_lower or 'abandoned' in raw_status_lower or 'withdrawn' in raw_status_lower) else \
+                         'new' if ('proposed' in raw_status_lower or 'adopted' in raw_status_lower) else \
+                         ('published' if is_inactive else 'active')
 
                 deliv = r[5].strip() if r[5] and r[5].strip() in ('TS', 'TR', 'EN', 'GS', 'GR', 'EG') else 'TS'
                 target_date = serialize_row(r[21]) or "2026-12-31"
@@ -463,6 +482,20 @@ def get_work_items(committee_id: Optional[str] = None, year: int = 2026, limit: 
                     "email": rap_email or (f"{rap_name.lower().replace(' ', '.')}@etsi.org" if rap_name else "")
                 } if rap_name else None
 
+                # Compute real delayDays for milestones
+                def calc_delay(t_date_str, a_date_str):
+                    if not t_date_str:
+                        return 0
+                    try:
+                        t_dt = datetime.date.fromisoformat(str(t_date_str)[:10])
+                        ref_dt = datetime.date.fromisoformat(str(a_date_str)[:10]) if a_date_str else datetime.date.today()
+                        diff = (ref_dt - t_dt).days
+                        return max(0, diff)
+                    except Exception:
+                        return 0
+
+                pub_delay = calc_delay(target_date, achieve_date if status == 'published' else None) if (status == 'published' or (r[17] and 'late' in r[17].lower())) else 0
+
                 # Build genuine milestones based on schedule dates
                 milestones = []
                 if adoption_date:
@@ -477,20 +510,20 @@ def get_work_items(committee_id: Optional[str] = None, year: int = 2026, limit: 
                         "name": "Early / WG Draft",
                         "targetDate": wg_app_plan,
                         "achievedDate": wg_app_plan if status == 'published' else None,
-                        "delayDays": 0
+                        "delayDays": calc_delay(wg_app_plan, achieve_date if status == 'published' else None) if (status == 'published' or (r[17] and 'late' in r[17].lower())) else 0
                     })
                 if tb_app_plan:
                     milestones.append({
                         "name": "TB Approval",
                         "targetDate": tb_app_plan,
                         "achievedDate": tb_app_plan if status == 'published' else None,
-                        "delayDays": 0
+                        "delayDays": calc_delay(tb_app_plan, achieve_date if status == 'published' else None) if (status == 'published' or (r[17] and 'late' in r[17].lower())) else 0
                     })
                 milestones.append({
                     "name": "Publication",
                     "targetDate": target_date,
                     "achievedDate": achieve_date if status == 'published' else None,
-                    "delayDays": 0
+                    "delayDays": pub_delay
                 })
 
                 # Format WPM and Pub URLs
@@ -540,9 +573,11 @@ def get_work_items(committee_id: Optional[str] = None, year: int = 2026, limit: 
         raise HTTPException(status_code=500, detail=str(e))
 
 @app.get("/api/meetings")
-def get_meetings(year: int = 2025, limit: int = 3000):
+def get_meetings(year: Optional[int] = None, start_year: int = 2024, end_year: int = 2026, limit: int = 10000):
     """Retrieve real meetings from DSDB.dbo.MEETINGS + ContributionCountByMeeting with parent committee mapping"""
     try:
+        y_start = int(year) if year is not None else int(start_year)
+        y_end = int(year) if year is not None else int(end_year)
         with get_db_cursor("DSDB") as cursor:
             tb_by_id, tb_by_key = get_tb_resolution_maps(cursor)
             sql = f"""
@@ -558,14 +593,15 @@ def get_meetings(year: int = 2025, limit: int = 3000):
                 ISNULL(m.ATTENDANT_NUMB, 0) as AttendantCount,
                 ISNULL(m.INVITED_NUMB, 0) as InvitedCount,
                 m.LOC_CITY,
-                ISNULL(c.TDocCount, 0) as TDocCount,
+                COALESCE(NULLIF(c.TDocCount, 0), (SELECT COUNT(*) FROM NGPPDB.dbo.ViewContribution vc WHERE vc.Meeting = m.MTG_TITLE), 0) as TDocCount,
                 t.TB_TYPE as Actual_Type
             FROM dbo.MEETINGS m
             LEFT JOIN dbo.TAB_TB t ON m.TB_ID = t.TB_ID
             LEFT JOIN dbo.TAB_TB parent ON t.PARENT_TB_ID = parent.TB_ID AND parent.TB_ID > 0
             LEFT JOIN dbo.ContributionCountByMeeting c ON m.MTG_ID = c.fk_Meeting
-            WHERE m.MTG_YEAR = {year}
+            WHERE m.MTG_YEAR BETWEEN {y_start} AND {y_end}
               AND m.MTG_CATEG_CODE = 'BODIES'
+              AND m.START_DATE <= GETDATE()
             ORDER BY m.START_DATE DESC
             """
             cursor.execute(sql)
@@ -583,7 +619,7 @@ def get_meetings(year: int = 2025, limit: int = 3000):
                 actual_type = r[12].strip() if r[12] else parent_type
 
                 meeting_title = f"{subgroup_name} - {raw_title}" if (raw_title and subgroup_name and raw_title != subgroup_name) else (raw_title or subgroup_name or f"Meeting #{r[0]}")
-                date_str = serialize_row(r[6]) or f"{year}-01-01"
+                date_str = serialize_row(r[6]) or f"{y_end}-01-01"
 
                 meetings.append({
                     "id": f"mtg_{r[0]}",
@@ -592,7 +628,7 @@ def get_meetings(year: int = 2025, limit: int = 3000):
                     "committeeId": c_id,
                     "name": meeting_title,
                     "date": date_str,
-                    "plenaryType": "PL" if "Plenary" in meeting_title else "ad_hoc",
+                    "plenaryType": "PL" if ("plenary" in meeting_title.lower() or actual_type == "TC") else "ad_hoc",
                     "locationType": "F2F" if r[10] and len(r[10].strip()) > 1 and r[10].strip().lower() != "online" else "remote",
                     "bodyType": "TC" if actual_type == "TC" else "WG",
                     "participantsCount": max(int(r[8]), 1),
@@ -685,12 +721,23 @@ def get_liaisons(committee_id: Optional[str] = None, year: int = 2026, limit: in
         return []
 
 @app.get("/api/contributions")
-def get_contributions(committee_id: Optional[str] = None, year: int = 2026, limit: int = 1500):
+def get_contributions(committee_id: Optional[str] = None, year: Optional[int] = None, start_year: int = 2024, end_year: int = 2026, limit: int = 50000):
     """Retrieve real contributions from NGPPDB.dbo.ViewContribution joined with DSDB"""
     try:
         c_filter = str(committee_id) if committee_id and not hasattr(committee_id, 'default') else None
         if c_filter == 'None':
             c_filter = None
+
+        y_start = int(year) if year is not None else int(start_year)
+        y_end = int(year) if year is not None else int(end_year)
+
+        clean_key = None
+        if c_filter and c_filter != 'ALL':
+            clean_key = (c_filter.split('_', 1)[-1] if '_' in c_filter else c_filter).replace("'", "''")
+
+        committee_where = ""
+        if clean_key:
+            committee_where = f" AND (t.TB_KEY1 = '{clean_key}' OR parent.TB_KEY1 = '{clean_key}' OR c.Commitee = '{clean_key}')"
 
         with get_db_cursor("NGPPDB") as cursor:
             tb_by_id, tb_by_key = get_tb_resolution_maps(cursor)
@@ -708,11 +755,13 @@ def get_contributions(committee_id: Optional[str] = None, year: int = 2026, limi
                 ISNULL(parent.TB_KEY1, t.TB_KEY1) as TB_KEY,
                 ISNULL(parent.TB_TYPE, t.TB_TYPE) as TB_TYPE,
                 c.Commitee,
-                c.fk_Commitee
+                c.fk_Commitee,
+                t.TB_NAME as WG_NAME
             FROM dbo.ViewContribution c
             LEFT JOIN DSDB.dbo.TAB_TB t ON c.fk_Commitee = t.TB_ID
             LEFT JOIN DSDB.dbo.TAB_TB parent ON t.PARENT_TB_ID = parent.TB_ID AND parent.TB_ID > 0
-            WHERE (YEAR(c.dateAvailable) = {year} OR YEAR(c.CurrentStatusDate) = {year})
+            WHERE (YEAR(c.dateAvailable) BETWEEN {y_start} AND {y_end} OR YEAR(c.CurrentStatusDate) BETWEEN {y_start} AND {y_end})
+            {committee_where}
             ORDER BY ISNULL(c.dateAvailable, c.CurrentStatusDate) DESC
             """
             cursor.execute(sql)
@@ -736,12 +785,14 @@ def get_contributions(committee_id: Optional[str] = None, year: int = 2026, limi
                 member_id = f"mem_{source_name.split(',')[0].strip().replace(' ', '_')}"
 
                 date_val = r[5] or r[6]
-                date_str = serialize_row(date_val) or f"{year}-01-01"
+                date_str = serialize_row(date_val) or f"{y_end}-01-01"
+                wg_name = r[13].strip() if len(r) > 13 and r[13] else (r[11].strip() if r[11] else '')
 
                 contributions.append({
                     "id": f"contrib_{r[0]}",
                     "code": str(r[1] or f"TDoc-{r[0]}").strip(),
                     "committeeId": c_id,
+                    "subgroupName": wg_name,
                     "meetingId": str(r[8] or '').strip(),
                     "date": date_str,
                     "memberId": member_id,
@@ -876,59 +927,101 @@ def get_members(committee_id: Optional[str] = None, limit: int = 1000):
 
 _bundle_cache = {}
 _cache_expiry = {}
+_refreshing_keys = set()
+_cache_lock = threading.Lock()
+CACHE_TTL_SECONDS = 300
+
+def _fetch_and_cache_bundle(y_start: int, y_end: int) -> Dict[str, Any]:
+    cache_key = f"{y_start}_{y_end}"
+    with ThreadPoolExecutor(max_workers=8) as executor:
+        f_committees = executor.submit(get_committees)
+        f_working_groups = executor.submit(get_working_groups)
+        f_officials = executor.submit(get_officials)
+        f_work_items = executor.submit(get_work_items, year=y_end, limit=4000)
+        f_meetings = executor.submit(get_meetings, start_year=y_start, end_year=y_end, limit=10000)
+        f_liaisons = executor.submit(get_liaisons, year=y_end, limit=1500)
+        f_contributions = executor.submit(get_contributions, start_year=y_start, end_year=y_end, limit=50000)
+        f_members = executor.submit(get_members, limit=1500)
+
+        committees = f_committees.result()
+        working_groups = f_working_groups.result()
+        officials = f_officials.result()
+        work_items = f_work_items.result()
+        meetings = f_meetings.result()
+        liaisons = f_liaisons.result()
+        contributions = f_contributions.result()
+        members = f_members.result()
+
+    bundle = {
+        "source": "etsibase (Live SQL Server)",
+        "connected": True,
+        "server": DB_SERVER,
+        "timestamp": datetime.datetime.now().isoformat(),
+        "committees": committees,
+        "workingGroups": working_groups,
+        "officials": officials,
+        "workItems": work_items,
+        "meetings": meetings,
+        "liaisons": liaisons,
+        "contributions": contributions,
+        "members": members
+    }
+    # Only cache when core datasets are populated (prevents caching transient empty NGPPDB/DSDB errors)
+    if committees and work_items and contributions:
+        with _cache_lock:
+            _bundle_cache[cache_key] = bundle
+            _cache_expiry[cache_key] = datetime.datetime.now().timestamp() + CACHE_TTL_SECONDS
+    return bundle
+
+def _trigger_background_refresh(y_start: int, y_end: int):
+    cache_key = f"{y_start}_{y_end}"
+    with _cache_lock:
+        if cache_key in _refreshing_keys:
+            return
+        _refreshing_keys.add(cache_key)
+
+    def _bg():
+        try:
+            _fetch_and_cache_bundle(y_start, y_end)
+        except Exception as e:
+            logger.warning(f"Background cache refresh failed for {cache_key}: {e}")
+        finally:
+            with _cache_lock:
+                _refreshing_keys.discard(cache_key)
+
+    threading.Thread(target=_bg, daemon=True).start()
 
 @app.get("/api/data")
-def get_live_bundle(year: int = 2026, refresh: bool = False):
-    """Unified endpoint returning live data bundle straight from SQL Server etsibase with 5min memory cache"""
-    global _bundle_cache, _cache_expiry
+def get_live_bundle(year: Optional[int] = None, start_year: int = 2024, end_year: int = 2026, refresh: bool = False):
+    """Unified endpoint returning live data bundle straight from SQL Server etsibase with parallel queries & stale-while-revalidate cache"""
     now = datetime.datetime.now().timestamp()
-    y = int(year) if year and str(year).isdigit() else 2026
+    y_start = int(year) if year is not None and str(year).isdigit() else int(start_year)
+    y_end = int(year) if year is not None and str(year).isdigit() else int(end_year)
+    cache_key = f"{y_start}_{y_end}"
 
-    if not refresh and y in _bundle_cache and now < _cache_expiry.get(y, 0):
-        return _bundle_cache[y]
+    if not refresh and cache_key in _bundle_cache:
+        if now >= _cache_expiry.get(cache_key, 0):
+            _trigger_background_refresh(y_start, y_end)
+        return _bundle_cache[cache_key]
 
     try:
-        committees = get_committees()
-        working_groups = get_working_groups()
-        officials = get_officials()
-        work_items = get_work_items(year=y, limit=4000)
-        meetings = get_meetings(year=y, limit=3000)
-        liaisons = get_liaisons(year=y, limit=1500)
-        contributions = get_contributions(year=y, limit=2500)
-        members = get_members(limit=1500)
-
-        bundle = {
-            "source": "etsibase (Live SQL Server)",
-            "connected": True,
-            "server": DB_SERVER,
-            "timestamp": datetime.datetime.now().isoformat(),
-            "committees": committees,
-            "workingGroups": working_groups,
-            "officials": officials,
-            "workItems": work_items,
-            "meetings": meetings,
-            "liaisons": liaisons,
-            "contributions": contributions,
-            "members": members
-        }
-        # Only cache when core datasets are populated (prevents caching transient empty NGPPDB/DSDB errors)
-        if committees and work_items and contributions:
-            _bundle_cache[y] = bundle
-            _cache_expiry[y] = now + 300 # Cache for 5 minutes
-        return bundle
+        return _fetch_and_cache_bundle(y_start, y_end)
     except Exception as e:
         logger.error(f"Failed to fetch live bundle: {e}")
         # If cache exists even if expired, return it as fallback
-        if y in _bundle_cache:
-            return _bundle_cache[y]
+        if cache_key in _bundle_cache:
+            return _bundle_cache[cache_key]
         return JSONResponse(status_code=500, content={"connected": False, "error": str(e)})
 
 @app.on_event("startup")
 def prewarm_cache():
-    def _warm():
-        try:
-            get_live_bundle(datetime.datetime.now().year)
-        except Exception as e:
-            logger.warning(f"Startup cache prewarm skipped: {e}")
-    threading.Thread(target=_warm, daemon=True).start()
+    def _warm_loop():
+        import time
+        while True:
+            try:
+                _fetch_and_cache_bundle(2024, 2026)
+            except Exception as e:
+                logger.warning(f"Startup/periodic cache prewarm skipped: {e}")
+            time.sleep(240)  # Refresh every 4 minutes before 5-min TTL expires
+    threading.Thread(target=_warm_loop, daemon=True).start()
 
