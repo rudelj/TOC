@@ -15,8 +15,12 @@ export interface LiveBundleResponse {
   members?: Member[];
 }
 
-// Support both direct path (/api) and proxied subpath (/TOC/api)
-const API_BASE_URL = window.location.pathname.startsWith('/TOC') ? '/TOC/api' : '/api';
+// Support direct (/api/toc), DS subpath (/ds/api/toc), and standalone /TOC/api
+const API_BASE_URL = window.location.pathname.startsWith('/ds')
+  ? '/ds/api/toc'
+  : window.location.pathname.startsWith('/TOC')
+    ? '/TOC/api'
+    : '/api/toc';
 
 export async function checkDatabaseHealth(): Promise<{ connected: boolean; server?: string }> {
   try {

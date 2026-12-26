@@ -40,6 +40,12 @@ import {
 import { computeTocNotifications } from './utils/notificationsEngine';
 
 export function App() {
+  // Embedded mode when hosted inside DIrectory-ServicesV2 (keeps DS Header & Nav)
+  const isEmbedded = useMemo(
+    () => new URLSearchParams(window.location.search).get('embedded') === '1',
+    []
+  );
+
   // Master data states
   const [committees, setCommittees] = useState(COMMITTEES);
   const [workingGroups, setWorkingGroups] = useState<WorkingGroup[]>([]);
@@ -316,9 +322,51 @@ export function App() {
     return () => window.removeEventListener('keydown', handleGlobalKey);
   }, []);
 
+  // Sync active tab with parent DS pill bar via postMessage in embedded mode
+  useEffect(() => {
+    if (!isEmbedded) return;
+    const handleMessage = (event: MessageEvent) => {
+      if (event.data && event.data.type === 'toc:setTab') {
+        const validTabs: TabKey[] = [
+          'overview',
+          'meetings',
+          'members',
+          'contributions',
+          'workItems',
+          'officials',
+          'externalRelations'
+        ];
+        if (validTabs.includes(event.data.tab)) {
+          setActiveTab(event.data.tab);
+        }
+      }
+    };
+    window.addEventListener('message', handleMessage);
+    return () => window.removeEventListener('message', handleMessage);
+  }, [isEmbedded]);
+
+  useEffect(() => {
+    if (!isEmbedded || !window.parent || window.parent === window) return;
+    window.parent.postMessage({ type: 'toc:tabChanged', tab: activeTab }, '*');
+  }, [activeTab, isEmbedded]);
+
+  // Auto-report content height to parent iframe to avoid nested scrollbars
+  useEffect(() => {
+    if (!isEmbedded || !window.parent || window.parent === window) return;
+    const sendHeight = () => {
+      const h = document.documentElement.scrollHeight;
+      window.parent.postMessage({ type: 'toc:height', height: h }, '*');
+    };
+    sendHeight();
+    const ro = new ResizeObserver(() => sendHeight());
+    ro.observe(document.body);
+    return () => ro.disconnect();
+  }, [isEmbedded, activeTab]);
+
   // Sync URL query params on tab or filter change
   useEffect(() => {
     const params = new URLSearchParams();
+    if (isEmbedded) params.set('embedded', '1');
     if (activeTab !== 'overview') params.set('tab', activeTab);
     if (filter.committeeId !== 'ALL') params.set('committee', filter.committeeId);
     if (filter.groupCategory !== 'ALL') params.set('category', filter.groupCategory);
@@ -328,7 +376,7 @@ export function App() {
     const qs = params.toString();
     const newUrl = window.location.pathname + (qs ? `?${qs}` : '');
     window.history.replaceState(null, '', newUrl);
-  }, [activeTab, filter]);
+  }, [activeTab, filter, isEmbedded]);
 
   // Handle browser back/forward buttons
   useEffect(() => {
@@ -491,34 +539,38 @@ export function App() {
   };
 
   return (
-    <div className="min-h-screen bg-[#f4f6fa] flex flex-col font-sans text-[#1f2937]">
-      {/* DSBI Clean White Header */}
-      <Header
-        isLoadingLiveDb={isLoadingLiveDb}
-        onLogoClick={() => setActiveTab('overview')}
-        onShareLink={handleCopyShareLink}
-        copiedLink={copiedLink}
-        committees={committees}
-        workingGroups={workingGroups}
-        meetings={meetings}
-        selectedCommittee={selectedCommitteeObj}
-        notifPrefs={notifPrefs}
-        computedNotifs={computedNotifs}
-        onOpenNotifPanel={handleOpenNotifPanel}
-        onToggleFollowBody={handleToggleFollowBody}
-        onToggleFollowWg={handleToggleFollowWg}
-        onToggleFollowMeeting={handleToggleFollowMeeting}
-        onSelectOfficerProfile={handleSelectOfficerProfile}
-        onFollowOfficerGroups={handleFollowOfficerGroups}
-        onToggleEntityChannel={handleToggleEntityChannel}
-        onDismissNotifItem={handleDismissNotifItem}
-        onClearNotifTab={handleClearNotifTab}
-        onUnfollowAll={handleUnfollowAll}
-        onNavigateFromNotif={handleNavigateFromNotif}
-      />
+    <div className={`${isEmbedded ? 'bg-[#f4f6fa]' : 'min-h-screen bg-[#f4f6fa]'} flex flex-col font-sans text-[#1f2937]`}>
+      {/* DSBI Clean White Header (hidden when embedded inside DIrectory-ServicesV2) */}
+      {!isEmbedded && (
+        <Header
+          isLoadingLiveDb={isLoadingLiveDb}
+          onLogoClick={() => setActiveTab('overview')}
+          onShareLink={handleCopyShareLink}
+          copiedLink={copiedLink}
+          committees={committees}
+          workingGroups={workingGroups}
+          meetings={meetings}
+          selectedCommittee={selectedCommitteeObj}
+          notifPrefs={notifPrefs}
+          computedNotifs={computedNotifs}
+          onOpenNotifPanel={handleOpenNotifPanel}
+          onToggleFollowBody={handleToggleFollowBody}
+          onToggleFollowWg={handleToggleFollowWg}
+          onToggleFollowMeeting={handleToggleFollowMeeting}
+          onSelectOfficerProfile={handleSelectOfficerProfile}
+          onFollowOfficerGroups={handleFollowOfficerGroups}
+          onToggleEntityChannel={handleToggleEntityChannel}
+          onDismissNotifItem={handleDismissNotifItem}
+          onClearNotifTab={handleClearNotifTab}
+          onUnfollowAll={handleUnfollowAll}
+          onNavigateFromNotif={handleNavigateFromNotif}
+        />
+      )}
 
-      {/* DSBI Sticky Dark Navy Navigation Tabs */}
-      <NavigationTabs activeTab={activeTab} onTabChange={setActiveTab} kpis={kpis} />
+      {/* DSBI Sticky Dark Navy Navigation Tabs (hidden when embedded inside DIrectory-ServicesV2) */}
+      {!isEmbedded && (
+        <NavigationTabs activeTab={activeTab} onTabChange={setActiveTab} kpis={kpis} />
+      )}
 
       {/* Main View Area matching DSBI .main-content max-width 1440px */}
       <main className="flex-1 max-w-[1440px] w-full mx-auto px-4 sm:px-6 py-5">
