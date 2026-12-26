@@ -701,6 +701,7 @@ export function App() {
               officials={officials}
               workItems={workItems}
               contributions={contributions}
+              members={members}
             />
           )}
         </div>
