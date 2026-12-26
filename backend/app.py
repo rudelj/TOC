@@ -865,84 +865,62 @@ def get_contributions(committee_id: Optional[str] = None, year: Optional[int] = 
 
 @app.get("/api/members")
 def get_members(committee_id: Optional[str] = None, limit: int = 20000):
-    """Retrieve real ETSI member organisations from DSDB (Orga_Group_Association + ORGANISATION + Orga_Status)."""
+    """Retrieve official ETSI member organisations from DSDB (ORGANISATION + organisation.Orga_Status, family = 'ETSI')."""
     try:
-        c_filter = str(committee_id) if committee_id and not hasattr(committee_id, 'default') else None
-        if c_filter == 'None':
-            c_filter = None
-
         members = []
-        seen_keys = set()
+        seen_orgas = set()
 
         with get_db_cursor("DSDB") as cursor:
-            tb_by_id, tb_by_key = get_tb_resolution_maps(cursor)
             sql = f"""
-            SELECT DISTINCT TOP ({limit})
+            SELECT TOP ({limit})
                 o.ORGA_ID,
-                ISNULL(NULLIF(LTRIM(RTRIM(o.ORGA_SHORT)), ''), o.ORGA_NAME) as Acronym,
+                ISNULL(NULLIF(LTRIM(RTRIM(o.ORGA_SHORT)), ''), o.ORGA_NAME) AS Acronym,
                 o.ORGA_NAME,
-                ISNULL(NULLIF(LTRIM(RTRIM(o.CTY_CODE)), ''), 'EU') as Country,
-                ISNULL(parent.TB_KEY1, t.TB_KEY1) as TB_KEY,
-                ISNULL(parent.TB_TYPE, t.TB_TYPE) as TB_TYPE,
-                (
-                    SELECT TOP 1 s.StartDate
-                    FROM organisation.Orga_Status s
-                    WHERE s.OrgaId = o.ORGA_ID
-                    ORDER BY s.StartDate DESC
-                ) as JoinedDate,
-                (
-                    SELECT TOP 1 s.EndDate
-                    FROM organisation.Orga_Status s
-                    WHERE s.OrgaId = o.ORGA_ID
-                      AND (s.EndDate IS NULL OR s.EndDate > GETDATE())
-                    ORDER BY s.StartDate DESC
-                ) as ActiveEndDate,
-                (
-                    SELECT TOP 1 s.EndDate
-                    FROM organisation.Orga_Status s
-                    WHERE s.OrgaId = o.ORGA_ID
-                    ORDER BY s.StartDate DESC
-                ) as LatestEndDate,
-                t.TB_ID
-            FROM dbo.Orga_Group_Association a
-            INNER JOIN dbo.ORGANISATION o ON a.Orga_Id = o.ORGA_ID
-            INNER JOIN dbo.TAB_TB t ON a.Group_Id = t.TB_ID
-            LEFT JOIN dbo.TAB_TB parent ON t.PARENT_TB_ID = parent.TB_ID AND parent.TB_ID > 0
+                ISNULL(NULLIF(LTRIM(RTRIM(o.CTY_CODE)), ''), 'EU') AS Country,
+                s.StartDate,
+                s.EndDate,
+                CASE
+                    WHEN (s.StartDate IS NULL OR s.StartDate <= GETDATE())
+                     AND (s.EndDate IS NULL OR s.EndDate > GETDATE())
+                    THEN 1 ELSE 0
+                END AS IsActive
+            FROM dbo.ORGANISATION o
+            INNER JOIN organisation.Orga_Status s ON s.OrgaId = o.ORGA_ID
+            INNER JOIN organisation.Tab_Orga_Status ts ON s.OrgaStatusCode = ts.OrgaStatusCode
             WHERE (o.ORGA_DELETED IS NULL OR o.ORGA_DELETED = 'N')
-              AND t.TBS_CODE = 'ACTIVE'
-            ORDER BY JoinedDate DESC
+              AND ts.OrgaStatusFamilyCode = 'ETSI'
+              AND s.OrgaCategoryCode IS NOT NULL
+            ORDER BY
+                CASE
+                    WHEN (s.StartDate IS NULL OR s.StartDate <= GETDATE())
+                     AND (s.EndDate IS NULL OR s.EndDate > GETDATE())
+                    THEN 0 ELSE 1
+                END,
+                s.StartDate DESC
             """
             cursor.execute(sql)
             for r in cursor.fetchall():
-                tb_key = r[4].strip() if r[4] else ''
-                tb_type = r[5].strip() if r[5] else 'TC'
-                tb_id_val = r[9]
-                c_id = tb_by_id.get(tb_id_val) or tb_by_key.get(tb_key) or f"{tb_type}_{tb_key}".replace(" ", "_")
-
-                if c_filter and c_filter != 'ALL' and c_id != c_filter:
-                    continue
-
                 orga_id = r[0]
-                acronym = r[1].strip() if r[1] else 'Member'
-                dedup_key = f"{c_id}_{orga_id}"
-                if dedup_key in seen_keys:
+                if orga_id in seen_orgas:
                     continue
-                seen_keys.add(dedup_key)
+                seen_orgas.add(orga_id)
 
-                joined_str = serialize_row(r[6]) or "2020-01-01"
-                latest_end = serialize_row(r[8])
-                active_end = serialize_row(r[7])
-                is_left = bool(latest_end and not active_end and str(latest_end) <= datetime.date.today().isoformat())
+                acronym = (r[1] or 'Member').strip()
+                name = (r[2] or acronym).strip()
+                country = (r[3] or 'EU').strip()
+                joined_str = serialize_row(r[4]) or "2020-01-01"
+                end_str = serialize_row(r[5])
+                is_active = bool(r[6])
 
                 members.append({
                     "id": f"mem_{orga_id}_{acronym.replace(' ', '_')}",
-                    "name": (r[2] or acronym).strip(),
+                    "name": name,
                     "acronym": acronym,
-                    "country": (r[3] or "EU").strip(),
-                    "committeeId": c_id,
+                    "country": country,
+                    "committeeId": "ALL",
                     "joinedDate": joined_str,
-                    "leftDate": latest_end if is_left else None,
-                    "status": "left" if is_left else "active"
+                    "leftDate": None if is_active else end_str,
+                    "status": "active" if is_active else "left"
                 })
 
         return members
