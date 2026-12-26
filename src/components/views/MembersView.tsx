@@ -49,13 +49,17 @@ export const MembersView: React.FC<MembersViewProps> = ({ kpis, filter }) => {
       {/* KPI Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <KpiCard
-          title="Active Members"
+          title={`Active Members (${filter.year})`}
           value={members.totalActiveMembers}
-          subtitle="Registered member organizations"
+          subtitle={
+            members.leftMembersCount > 0
+              ? `${Math.max(0, members.totalActiveMembers - members.leftMembersCount).toLocaleString()} active today + ${members.leftMembersCount} left in ${filter.year}`
+              : 'Active member organizations in period'
+          }
           icon={Users}
           color="blue"
           badge={{
-            text: 'Active Roster',
+            text: members.leftMembersCount > 0 ? 'Incl. Departed in Period' : 'Active Roster',
             variant: 'info'
           }}
         />
