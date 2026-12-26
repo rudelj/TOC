@@ -112,7 +112,7 @@ export const ExternalRelationsView: React.FC<ExternalRelationsViewProps> = ({ kp
       </div>
 
       {/* Partners Exchange Breakdown */}
-      <div className="bg-white rounded-xl border border-slate-200 p-5 shadow-sm">
+      <div className="bg-white rounded-[8px] border border-slate-200 p-5 shadow-sm">
         <h3 className="text-base font-bold text-slate-900 mb-1">
           Liaisons In / Out Exchange by Standardisation Body (SDO)
         </h3>

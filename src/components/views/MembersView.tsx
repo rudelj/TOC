@@ -104,7 +104,7 @@ export const MembersView: React.FC<MembersViewProps> = ({ kpis, filter }) => {
       {/* Top 5 Leaderboard & Member Churn Dynamics */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Top 5 Leaderboard */}
-        <div className="lg:col-span-2 bg-white rounded-xl border border-slate-200 p-5 shadow-sm">
+        <div className="lg:col-span-2 bg-white rounded-[8px] border border-slate-200 p-5 shadow-sm">
           <div className="flex items-center justify-between mb-4">
             <div>
               <h3 className="text-base font-bold text-slate-900">
@@ -138,7 +138,7 @@ export const MembersView: React.FC<MembersViewProps> = ({ kpis, filter }) => {
                 {/* Visual Share Bar */}
                 <div className="w-full bg-slate-100 rounded-full h-2.5 overflow-hidden">
                   <div
-                    className="bg-gradient-to-r from-blue-700 to-sky-500 h-2.5 rounded-full transition-all duration-700"
+                    className="bg-gradient-to-r from-blue-700 to-sky-500 h-2.5 rounded-full transition-colors duration-700"
                     style={{ width: `${Math.min(c.percentageOfTotal * 2, 100)}%` }}
                   ></div>
                 </div>
@@ -162,7 +162,7 @@ export const MembersView: React.FC<MembersViewProps> = ({ kpis, filter }) => {
         </div>
 
         {/* Member Churn & Roster Movement */}
-        <div className="bg-white rounded-xl border border-slate-200 p-5 shadow-sm space-y-5 flex flex-col justify-between">
+        <div className="bg-white rounded-[8px] border border-slate-200 p-5 shadow-sm space-y-5 flex flex-col justify-between">
           <div>
             <h3 className="text-base font-bold text-slate-900">Membership Dynamics</h3>
             <p className="text-xs text-slate-500 mb-4">New joiners and resignations in this period</p>
@@ -220,7 +220,7 @@ export const MembersView: React.FC<MembersViewProps> = ({ kpis, filter }) => {
             </div>
           </div>
 
-          <div className="p-3 bg-slate-50 rounded-xl border border-slate-200 text-xs text-slate-600">
+          <div className="p-3 bg-slate-50 rounded-[8px] border border-slate-200 text-xs text-slate-600">
             <span className="font-semibold text-slate-800">Technical Officer Note:</span> Track leavers
             closely to reassign any pending work items or rapporteur roles held by departing entities.
           </div>

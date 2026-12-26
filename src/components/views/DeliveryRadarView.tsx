@@ -763,7 +763,7 @@ export const DeliveryRadarView: React.FC<DeliveryRadarViewProps> = ({
       {/* Factor Breakdown Modal */}
       {selectedItem && (
         <div className={modalOverlayClass} style={modalOverlayStyle} onClick={() => setSelectedItem(null)}>
-          <div className="bg-white rounded-[10px] border border-[#dbe2ea] shadow-2xl max-w-2xl w-full max-h-[680px] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
+          <div className="bg-white rounded-[8px] border border-[#dbe2ea] shadow-2xl max-w-2xl w-full max-h-[680px] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
             <div className="sticky top-0 bg-[#003764] text-white px-5 py-4 flex items-start justify-between gap-3 rounded-t-[10px]">
               <div>
                 <h3 className="text-base font-extrabold">{selectedItem.workItem.reference} — Score {selectedItem.riskScore}/100</h3>

@@ -304,7 +304,7 @@ European Telecommunications Standards Institute (ETSI)
             return (
               <div
                 key={official.id}
-                className={`rounded-xl border p-4 shadow-sm flex flex-col justify-between ${cardBorder}`}
+                className={`rounded-[8px] border p-4 shadow-sm flex flex-col justify-between ${cardBorder}`}
               >
                 <div>
                   <div className="flex items-start justify-between">
@@ -362,7 +362,7 @@ European Telecommunications Standards Institute (ETSI)
                     <button
                       onClick={() => handleDraftCallEmail(official, committeeName)}
                       title="Open Outlook to draft call for candidatures email"
-                      className="px-2.5 py-1 rounded bg-rose-600 hover:bg-rose-700 text-white text-[11px] font-semibold flex items-center space-x-1.5 shadow-sm transition-all hover:scale-105 active:scale-95"
+                      className="px-2.5 py-1 rounded bg-rose-600 hover:bg-rose-700 text-white text-[11px] font-semibold flex items-center space-x-1.5 shadow-sm transition-colors hover:scale-105 active:scale-95"
                     >
                       <Send className="w-3 h-3" />
                       <span>Draft Call</span>
@@ -378,10 +378,10 @@ European Telecommunications Standards Institute (ETSI)
       {/* Draft Call Confirmation & Text Modal */}
       {activeDraftModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4">
-          <div className="bg-white rounded-2xl max-w-2xl w-full p-6 shadow-2xl border border-slate-200 space-y-4 animate-in fade-in zoom-in-95 duration-150">
+          <div className="bg-white rounded-[12px] max-w-2xl w-full p-6 shadow-2xl border border-slate-200 space-y-4 animate-in fade-in zoom-in-95 duration-150">
             <div className="flex items-start justify-between">
               <div className="flex items-center space-x-3">
-                <div className="w-10 h-10 rounded-xl bg-rose-100 text-rose-700 flex items-center justify-center">
+                <div className="w-10 h-10 rounded-[8px] bg-rose-100 text-rose-700 flex items-center justify-center">
                   <Mail className="w-5 h-5" />
                 </div>
                 <div>
@@ -405,7 +405,7 @@ European Telecommunications Standards Institute (ETSI)
               </button>
             </div>
 
-            <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-xl text-xs text-emerald-800 flex items-center space-x-2">
+            <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-[8px] text-xs text-emerald-800 flex items-center space-x-2">
               <CheckCircle2 className="w-4 h-4 text-emerald-600 flex-shrink-0" />
               <span>
                 <strong>Outlook was launched on your computer:</strong> your local email client opens
@@ -418,7 +418,7 @@ European Telecommunications Standards Institute (ETSI)
                 <span>Generated email content:</span>
                 <span className="text-slate-400 text-[11px]">Recipient: {activeDraftModal.to}</span>
               </div>
-              <div className="p-3 bg-slate-50 border border-slate-200 rounded-xl text-xs font-mono text-slate-700 max-h-56 overflow-y-auto whitespace-pre-wrap">
+              <div className="p-3 bg-slate-50 border border-slate-200 rounded-[8px] text-xs font-mono text-slate-700 max-h-56 overflow-y-auto whitespace-pre-wrap">
                 {activeDraftModal.body}
               </div>
             </div>

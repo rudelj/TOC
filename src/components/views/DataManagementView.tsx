@@ -110,9 +110,9 @@ export const DataManagementView: React.FC<DataManagementViewProps> = ({
   return (
     <div className="space-y-6">
       {/* Intro Banner */}
-      <div className="bg-white rounded-xl border border-slate-200 p-5 shadow-sm">
+      <div className="bg-white rounded-[8px] border border-slate-200 p-5 shadow-sm">
         <div className="flex items-center space-x-3">
-          <div className="p-3 bg-blue-50 text-blue-700 rounded-xl">
+          <div className="p-3 bg-blue-50 text-blue-700 rounded-[8px]">
             <Database className="w-6 h-6" />
           </div>
           <div>
@@ -128,27 +128,27 @@ export const DataManagementView: React.FC<DataManagementViewProps> = ({
 
       {/* Dataset Statistics Overview */}
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
-        <div className="bg-white p-4 rounded-xl border border-slate-200 text-center">
+        <div className="bg-white p-4 rounded-[8px] border border-slate-200 text-center">
           <div className="text-xs text-slate-500 font-semibold uppercase">Committees</div>
           <div className="text-xl font-bold text-slate-900 mt-1">{committees.length}</div>
         </div>
-        <div className="bg-white p-4 rounded-xl border border-slate-200 text-center">
+        <div className="bg-white p-4 rounded-[8px] border border-slate-200 text-center">
           <div className="text-xs text-slate-500 font-semibold uppercase">Meetings</div>
           <div className="text-xl font-bold text-blue-700 mt-1">{meetings.length}</div>
         </div>
-        <div className="bg-white p-4 rounded-xl border border-slate-200 text-center">
+        <div className="bg-white p-4 rounded-[8px] border border-slate-200 text-center">
           <div className="text-xs text-slate-500 font-semibold uppercase">Members</div>
           <div className="text-xl font-bold text-emerald-700 mt-1">{members.length}</div>
         </div>
-        <div className="bg-white p-4 rounded-xl border border-slate-200 text-center">
+        <div className="bg-white p-4 rounded-[8px] border border-slate-200 text-center">
           <div className="text-xs text-slate-500 font-semibold uppercase">Contributions</div>
           <div className="text-xl font-bold text-purple-700 mt-1">{contributions.length}</div>
         </div>
-        <div className="bg-white p-4 rounded-xl border border-slate-200 text-center">
+        <div className="bg-white p-4 rounded-[8px] border border-slate-200 text-center">
           <div className="text-xs text-slate-500 font-semibold uppercase">Work Items</div>
           <div className="text-xl font-bold text-amber-700 mt-1">{workItems.length}</div>
         </div>
-        <div className="bg-white p-4 rounded-xl border border-slate-200 text-center">
+        <div className="bg-white p-4 rounded-[8px] border border-slate-200 text-center">
           <div className="text-xs text-slate-500 font-semibold uppercase">Officials</div>
           <div className="text-xl font-bold text-rose-700 mt-1">{officials.length}</div>
         </div>
@@ -157,7 +157,7 @@ export const DataManagementView: React.FC<DataManagementViewProps> = ({
       {/* Import & Export Operations */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Import Box */}
-        <div className="bg-white rounded-xl border border-slate-200 p-5 shadow-sm space-y-4">
+        <div className="bg-white rounded-[8px] border border-slate-200 p-5 shadow-sm space-y-4">
           <div className="flex items-center space-x-2 text-slate-900 font-bold">
             <Upload className="w-5 h-5 text-blue-700" />
             <h4 className="text-sm">Import Custom ETSI Data</h4>
@@ -210,7 +210,7 @@ export const DataManagementView: React.FC<DataManagementViewProps> = ({
         </div>
 
         {/* Export & Reset Box */}
-        <div className="bg-white rounded-xl border border-slate-200 p-5 shadow-sm space-y-4 flex flex-col justify-between">
+        <div className="bg-white rounded-[8px] border border-slate-200 p-5 shadow-sm space-y-4 flex flex-col justify-between">
           <div className="space-y-4">
             <div className="flex items-center space-x-2 text-slate-900 font-bold">
               <Download className="w-5 h-5 text-emerald-700" />

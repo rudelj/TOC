@@ -687,7 +687,7 @@ export const WorkItemsView: React.FC<WorkItemsViewProps> = ({ kpis, filter, comm
       {/* Detail Modal for Selected Work Item */}
       {selectedWiModal && (
         <div className={modalOverlayClass} style={modalOverlayStyle}>
-          <div className="bg-white rounded-2xl shadow-xl border border-slate-200 max-w-2xl w-full max-h-[680px] overflow-y-auto">
+          <div className="bg-white rounded-[12px] shadow-xl border border-slate-200 max-w-2xl w-full max-h-[680px] overflow-y-auto">
             {/* Modal Header */}
             <div className="p-5 border-b border-slate-100 flex items-start justify-between">
               <div>
@@ -728,7 +728,7 @@ export const WorkItemsView: React.FC<WorkItemsViewProps> = ({ kpis, filter, comm
                   <h4 className="font-bold text-slate-800 uppercase tracking-wider text-[11px] mb-1">
                     Technical Scope
                   </h4>
-                  <p className="text-slate-600 bg-slate-50 p-3 rounded-xl border border-slate-200/80 leading-relaxed">
+                  <p className="text-slate-600 bg-slate-50 p-3 rounded-[8px] border border-slate-200/80 leading-relaxed">
                     {selectedWiModal.scope}
                   </p>
                 </div>
@@ -740,7 +740,7 @@ export const WorkItemsView: React.FC<WorkItemsViewProps> = ({ kpis, filter, comm
                   <h4 className="font-bold text-slate-800 uppercase tracking-wider text-[11px] mb-1">
                     Supporting Member Companies (Sponsors)
                   </h4>
-                  <div className="text-slate-700 bg-slate-50 p-3 rounded-xl border border-slate-200/80">
+                  <div className="text-slate-700 bg-slate-50 p-3 rounded-[8px] border border-slate-200/80">
                     {selectedWiModal.supportingCompanies}
                   </div>
                 </div>
@@ -748,7 +748,7 @@ export const WorkItemsView: React.FC<WorkItemsViewProps> = ({ kpis, filter, comm
 
               {/* Key Details Grid */}
               <div className="grid grid-cols-2 gap-4">
-                <div className="p-3 rounded-xl bg-slate-50 border border-slate-200/80 space-y-1.5">
+                <div className="p-3 rounded-[8px] bg-slate-50 border border-slate-200/80 space-y-1.5">
                   <div className="font-bold text-slate-800 uppercase tracking-wider text-[11px]">
                     Rapporteur
                   </div>
@@ -772,7 +772,7 @@ export const WorkItemsView: React.FC<WorkItemsViewProps> = ({ kpis, filter, comm
                   )}
                 </div>
 
-                <div className="p-3 rounded-xl bg-slate-50 border border-slate-200/80 space-y-1.5">
+                <div className="p-3 rounded-[8px] bg-slate-50 border border-slate-200/80 space-y-1.5">
                   <div className="font-bold text-slate-800 uppercase tracking-wider text-[11px]">
                     Current Status & Milestone
                   </div>

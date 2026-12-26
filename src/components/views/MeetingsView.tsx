@@ -157,7 +157,7 @@ export const MeetingsView: React.FC<MeetingsViewProps> = ({
       </div>
 
       {/* Meetings per Year (Last 10 Years) */}
-      <div className="bg-white rounded-xl border border-slate-200 p-5 shadow-sm">
+      <div className="bg-white rounded-[8px] border border-slate-200 p-5 shadow-sm">
         <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
           <div>
             <h3 className="text-sm font-bold text-slate-900">Meetings per Year</h3>
@@ -219,7 +219,7 @@ export const MeetingsView: React.FC<MeetingsViewProps> = ({
         ].map((chart) => {
           const total = chart.data.reduce((sum, item) => sum + (item.value || 0), 0);
           return (
-            <div key={chart.title} className="bg-white rounded-xl border border-slate-200 p-5 shadow-sm flex flex-col">
+            <div key={chart.title} className="bg-white rounded-[8px] border border-slate-200 p-5 shadow-sm flex flex-col">
               <h3 className="text-sm font-bold text-slate-900 mb-1">{chart.title}</h3>
               <p className="text-xs text-slate-500 mb-3">{chart.subtitle}</p>
               <div className="relative h-44">

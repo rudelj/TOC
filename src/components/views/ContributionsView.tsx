@@ -148,7 +148,7 @@ export const ContributionsView: React.FC<ContributionsViewProps> = ({ kpis, filt
       {/* Breakdown Charts: Status and Type */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Status Breakdown */}
-        <div className="bg-white rounded-xl border border-slate-200 p-5 shadow-sm">
+        <div className="bg-white rounded-[8px] border border-slate-200 p-5 shadow-sm">
           <h3 className="text-base font-bold text-slate-900 mb-1">Contributions by Status</h3>
           <p className="text-xs text-slate-500 mb-4">
             Decision outcome (Approved, Noted, Revised, Withdrawn, Postponed, Rejected)
@@ -200,7 +200,7 @@ export const ContributionsView: React.FC<ContributionsViewProps> = ({ kpis, filt
         </div>
 
         {/* Type Breakdown */}
-        <div className="bg-white rounded-xl border border-slate-200 p-5 shadow-sm">
+        <div className="bg-white rounded-[8px] border border-slate-200 p-5 shadow-sm">
           <h3 className="text-base font-bold text-slate-900 mb-1">Contributions by Type</h3>
           <p className="text-xs text-slate-500 mb-4">
             Nature of input (nWI proposal, draft TS, discussion, liaison, other)

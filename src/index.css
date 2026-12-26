@@ -331,3 +331,16 @@ body {
     scroll-behavior: auto !important;
   }
 }
+
+/* === UI Harmonization Lot 2 (P2): Typography, Smoothing & Tabular Numbers === */
+h1, h2, h3 {
+  text-wrap: balance;
+}
+
+p {
+  text-wrap: pretty;
+}
+
+.ds-stat-value, table td, .tabular-nums {
+  font-variant-numeric: tabular-nums;
+}

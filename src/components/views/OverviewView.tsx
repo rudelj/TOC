@@ -316,7 +316,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
       {(kpis.officials.urgentCandidatureNeededCount > 0 ||
         kpis.workItems.wiWithoutRapporteurCount > 0 ||
         kpis.workItems.overloadedRapporteurs.length > 0) && (
-        <div className="bg-amber-50 border border-amber-200 rounded-xl p-4 shadow-sm">
+        <div className="bg-amber-50 border border-amber-200 rounded-[8px] p-4 shadow-sm">
           <div className="flex items-start space-x-3">
             <AlertTriangle className="w-5 h-5 text-amber-600 flex-shrink-0 mt-0.5" />
             <div className="space-y-1.5 flex-1">
@@ -444,7 +444,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
                     </div>
                     <div className="w-full bg-slate-100 rounded-full h-2 overflow-hidden">
                       <div
-                        className="bg-blue-600 h-2 rounded-full transition-all duration-500"
+                        className="bg-blue-600 h-2 rounded-full transition-colors duration-500"
                         style={{ width: `${percentage}%` }}
                       ></div>
                     </div>
@@ -537,13 +537,13 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
           </div>
 
           <div className="grid grid-cols-2 gap-3 mb-4">
-            <div className="bg-blue-50 border border-blue-200 rounded-xl p-3 text-center">
+            <div className="bg-blue-50 border border-blue-200 rounded-[8px] p-3 text-center">
               <span className="text-xs font-semibold text-blue-700 uppercase">Incoming (LS IN)</span>
               <div className="text-2xl font-extrabold text-blue-900 mt-1">
                 {kpis.externalRelations.lsInCount}
               </div>
             </div>
-            <div className="bg-sky-50 border border-sky-200 rounded-xl p-3 text-center">
+            <div className="bg-sky-50 border border-sky-200 rounded-[8px] p-3 text-center">
               <span className="text-xs font-semibold text-sky-700 uppercase">Outgoing (LS OUT)</span>
               <div className="text-2xl font-extrabold text-sky-900 mt-1">
                 {kpis.externalRelations.lsOutCount}

@@ -1024,7 +1024,7 @@ export const GovernanceRiskView: React.FC<GovernanceRiskViewProps> = ({
       {/* Detail Modal */}
       {selectedRow && (
         <div className={modalOverlayClass} style={modalOverlayStyle} onClick={() => setSelectedRow(null)}>
-          <div className="bg-white rounded-[10px] border border-[#dbe2ea] shadow-2xl max-w-4xl w-full max-h-[680px] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
+          <div className="bg-white rounded-[8px] border border-[#dbe2ea] shadow-2xl max-w-4xl w-full max-h-[680px] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
             <div className="sticky top-0 bg-[#003764] text-white px-5 py-4 flex items-start justify-between gap-3 rounded-t-[10px]">
               <div>
                 <div className="flex items-center gap-2">
