@@ -81,26 +81,6 @@ export const FilterPanel: React.FC<FilterPanelProps> = ({
             <span className="absolute -bottom-[8px] left-0 right-0 h-[2px] bg-[#0066b2]" />
           </span>
         </div>
-
-        {/* Live DB status badge matching DS DASHBOARD & STATS */}
-        <div className="text-[0.78rem] flex items-center gap-2">
-          {isLiveDb ? (
-            <span className="inline-flex items-center gap-1.5 text-[#16a34a] font-semibold">
-              <span className="w-2 h-2 rounded-full bg-[#16a34a] inline-block shadow-[0_0_0_2px_rgba(22,163,74,0.2)]" />
-              <span>Connected to Live etsibase (DSDB &amp; NGPPDB)</span>
-            </span>
-          ) : isLoadingLiveDb ? (
-            <span className="inline-flex items-center gap-1.5 text-[#0284c7] font-semibold animate-pulse">
-              <span className="w-2 h-2 rounded-full bg-[#0284c7] inline-block" />
-              <span>Connecting SQL Server...</span>
-            </span>
-          ) : (
-            <span className="inline-flex items-center gap-1.5 text-[#64748b] font-medium">
-              <span className="w-2 h-2 rounded-full bg-[#94a3b8] inline-block" />
-              <span>Baseline Cache</span>
-            </span>
-          )}
-        </div>
       </div>
 
       {/* Filter Controls Grid */}
