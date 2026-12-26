@@ -21,6 +21,7 @@ import { WorkItemsView } from './components/views/WorkItemsView';
 import { OfficialsView } from './components/views/OfficialsView';
 import { ExternalRelationsView } from './components/views/ExternalRelationsView';
 import { GovernanceRiskView } from './components/views/GovernanceRiskView';
+import { DeliveryRadarView } from './components/views/DeliveryRadarView';
 import { fetchLiveDatabaseData } from './services/api';
 import { Download, RefreshCw, Share2, CheckCircle2 } from 'lucide-react';
 import {
@@ -199,7 +200,8 @@ export function App() {
       'workItems',
       'officials',
       'externalRelations',
-      'governance'
+      'governance',
+      'deliveryRisk'
     ];
     const rawTab = sp.get('tab') as TabKey;
     const tab: TabKey = validTabs.includes(rawTab) ? rawTab : 'overview';
@@ -337,7 +339,8 @@ export function App() {
           'workItems',
           'officials',
           'externalRelations',
-          'governance'
+          'governance',
+        'deliveryRisk'
         ];
         if (validTabs.includes(event.data.tab)) {
           setActiveTab(event.data.tab);
@@ -404,7 +407,8 @@ export function App() {
         'workItems',
         'officials',
         'externalRelations',
-        'governance'
+        'governance',
+        'deliveryRisk'
       ];
       const rawTab = sp.get('tab') as TabKey;
       setActiveTab(validTabs.includes(rawTab) ? rawTab : 'overview');
@@ -702,6 +706,16 @@ export function App() {
               workItems={workItems}
               contributions={contributions}
               members={members}
+            />
+          )}
+
+          {activeTab === 'deliveryRisk' && (
+            <DeliveryRadarView
+              filter={filter}
+              committees={committees}
+              workItems={workItems}
+              contributions={contributions}
+              liaisons={liaisons}
             />
           )}
         </div>
