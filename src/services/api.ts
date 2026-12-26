@@ -33,6 +33,36 @@ export async function checkDatabaseHealth(): Promise<{ connected: boolean; serve
   }
 }
 
+export interface MeetingsByYearPoint {
+  year: string;
+  count: number;
+}
+
+export async function fetchMeetingsByYear(
+  endYear: number = 2026,
+  years: number = 10,
+  committeeId: string = 'ALL',
+  category: string = 'ALL'
+): Promise<MeetingsByYearPoint[] | null> {
+  try {
+    const params = new URLSearchParams({
+      end_year: String(endYear),
+      years: String(years)
+    });
+    if (committeeId && committeeId !== 'ALL') params.set('committee_id', committeeId);
+    if (category && category !== 'ALL') params.set('category', category);
+    const res = await fetch(`${API_BASE_URL}/meetings-by-year?${params.toString()}`, {
+      method: 'GET',
+      credentials: 'omit'
+    });
+    if (!res.ok) return null;
+    return await res.json();
+  } catch (err) {
+    console.warn('Meetings-by-year endpoint unreachable:', err);
+    return null;
+  }
+}
+
 export async function fetchLiveDatabaseData(
   year: number = 2025,
   refresh: boolean = false

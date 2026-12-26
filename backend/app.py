@@ -572,6 +572,62 @@ def get_work_items(committee_id: Optional[str] = None, year: int = 2026, limit: 
         logger.error(f"Failed to fetch work items: {e}")
         raise HTTPException(status_code=500, detail=str(e))
 
+@app.get("/api/meetings-by-year")
+def get_meetings_by_year(
+    end_year: int = 2026,
+    years: int = 10,
+    committee_id: Optional[str] = None,
+    category: Optional[str] = None
+):
+    """Aggregate meeting counts per year for the last N years (default 10), optionally filtered by committee or group category."""
+    try:
+        y_end = int(end_year)
+        n_years = max(1, min(int(years), 25))
+        y_start = y_end - n_years + 1
+        with get_db_cursor("DSDB") as cursor:
+            tb_by_id, tb_by_key = get_tb_resolution_maps(cursor)
+            sql = f"""
+            SELECT
+                m.MTG_YEAR,
+                m.TB_ID,
+                ISNULL(parent.TB_KEY1, t.TB_KEY1) as PARENT_KEY,
+                ISNULL(parent.TB_TYPE, t.TB_TYPE) as PARENT_TYPE,
+                COUNT(*) as cnt
+            FROM dbo.MEETINGS m
+            LEFT JOIN dbo.TAB_TB t ON m.TB_ID = t.TB_ID
+            LEFT JOIN dbo.TAB_TB parent ON t.PARENT_TB_ID = parent.TB_ID AND parent.TB_ID > 0
+            WHERE m.MTG_YEAR BETWEEN {y_start} AND {y_end}
+              AND m.MTG_CATEG_CODE = 'BODIES'
+              AND m.START_DATE <= GETDATE()
+            GROUP BY m.MTG_YEAR, m.TB_ID, ISNULL(parent.TB_KEY1, t.TB_KEY1), ISNULL(parent.TB_TYPE, t.TB_TYPE)
+            """
+            cursor.execute(sql)
+            totals: Dict[int, int] = {y: 0 for y in range(y_start, y_end + 1)}
+            c_filter = committee_id if committee_id and committee_id != 'ALL' else None
+            cat_filter = category if category and category != 'ALL' else None
+            for r in cursor.fetchall():
+                yr = int(r[0]) if r[0] is not None else None
+                if yr not in totals:
+                    continue
+                tb_id_val = r[1]
+                parent_key = (r[2] or 'ALL').strip()
+                parent_type = (r[3] or 'TC').strip()
+                c_id = tb_by_id.get(tb_id_val) or tb_by_key.get(parent_key) or f"{parent_type}_{parent_key}".replace(" ", "_")
+                if c_filter and c_id != c_filter:
+                    continue
+                if cat_filter:
+                    if cat_filter == 'OTHER':
+                        if parent_type in ('TC', 'ISG', 'SDG'):
+                            continue
+                    elif parent_type != cat_filter:
+                        continue
+                totals[yr] += int(r[4] or 0)
+            return [{"year": str(y), "count": totals[y]} for y in range(y_start, y_end + 1)]
+    except Exception as e:
+        logger.error(f"Failed to fetch meetings by year: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
 @app.get("/api/meetings")
 def get_meetings(year: Optional[int] = None, start_year: int = 2024, end_year: int = 2026, limit: int = 10000):
     """Retrieve real meetings from DSDB.dbo.MEETINGS + ContributionCountByMeeting with parent committee mapping"""

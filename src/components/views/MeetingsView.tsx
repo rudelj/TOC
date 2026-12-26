@@ -17,8 +17,14 @@ import {
   Pie,
   Cell,
   Tooltip,
-  Legend
+  Legend,
+  BarChart,
+  Bar,
+  XAxis,
+  YAxis,
+  CartesianGrid
 } from 'recharts';
+import { fetchMeetingsByYear, MeetingsByYearPoint } from '../../services/api';
 
 interface MeetingsViewProps {
   kpis: CompleteDashboardKPIs;
@@ -37,11 +43,33 @@ export const MeetingsView: React.FC<MeetingsViewProps> = ({
   const [typeFilter, setTypeFilter] = useState<'all' | 'PL' | 'ad_hoc'>('all');
   const [followedOnly, setFollowedOnly] = useState(false);
   const [currentPage, setCurrentPage] = useState<number>(1);
+  const [yearlyMeetings, setYearlyMeetings] = useState<MeetingsByYearPoint[]>([]);
+  const [isLoadingYearly, setIsLoadingYearly] = useState(false);
   const pageSize = 50;
 
   useEffect(() => {
     setCurrentPage(1);
   }, [searchTerm, typeFilter, followedOnly, filter.committeeId, filter.groupCategory, filter.year, filter.month]);
+
+  useEffect(() => {
+    let active = true;
+    const endYear = filter.year || 2026;
+    setIsLoadingYearly(true);
+    fetchMeetingsByYear(endYear, 10, filter.committeeId, filter.groupCategory).then((rows) => {
+      if (!active) return;
+      if (rows && rows.length > 0) {
+        setYearlyMeetings(rows);
+      } else {
+        setYearlyMeetings([
+          { year: String(endYear), count: kpis.meetings.totalMeetings }
+        ]);
+      }
+      setIsLoadingYearly(false);
+    });
+    return () => {
+      active = false;
+    };
+  }, [filter.year, filter.committeeId, filter.groupCategory, kpis.meetings.totalMeetings]);
 
   const { meetings } = kpis;
 
@@ -126,6 +154,41 @@ export const MeetingsView: React.FC<MeetingsViewProps> = ({
             variant: meetings.addressedRatio >= 80 ? 'success' : 'warning'
           }}
         />
+      </div>
+
+      {/* Meetings per Year (Last 10 Years) */}
+      <div className="bg-white rounded-xl border border-slate-200 p-5 shadow-sm">
+        <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
+          <div>
+            <h3 className="text-sm font-bold text-slate-900">Meetings per Year</h3>
+            <p className="text-xs text-slate-500">
+              Annual evolution over the last 10 years ({(filter.year || 2026) - 9}–{filter.year || 2026})
+            </p>
+          </div>
+          {isLoadingYearly && (
+            <span className="text-[11px] font-medium text-slate-400">Loading 10-year history...</span>
+          )}
+        </div>
+        <div className="h-64">
+          <ResponsiveContainer width="100%" height="100%">
+            <BarChart data={yearlyMeetings} margin={{ top: 10, right: 16, left: -12, bottom: 0 }}>
+              <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" vertical={false} />
+              <XAxis dataKey="year" tick={{ fontSize: 11, fill: '#475569' }} />
+              <YAxis tick={{ fontSize: 11, fill: '#475569' }} allowDecimals={false} />
+              <Tooltip
+                cursor={{ fill: '#f1f5f9' }}
+                formatter={(value: number) => [`${value} meetings`, 'Meetings']}
+                contentStyle={{
+                  backgroundColor: '#ffffff',
+                  borderRadius: '8px',
+                  borderColor: '#dbe2ea',
+                  fontSize: '12px'
+                }}
+              />
+              <Bar dataKey="count" name="Meetings" fill="#003764" radius={[4, 4, 0, 0]} maxBarSize={64} />
+            </BarChart>
+          </ResponsiveContainer>
+        </div>
       </div>
 
       {/* Distribution Charts */}
