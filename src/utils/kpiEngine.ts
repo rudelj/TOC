@@ -344,6 +344,7 @@ export function computeDashboardKPIs(
     if (!n) return true;
     if (n === 'etsi' || n === 'etsi secretariat' || n === 'secretariat') return true;
     if (n.includes('etsi secretariat')) return true;
+    if (n.includes('european telecommunications standards institute')) return true;
     if (n === 'wg/tg chair' || n === 'chair' || n === 'tc chair' || n === 'isg chair' || n === 'rapporteur') return true;
     if (/^(chair|vice[- ]?chair|secretary|rapporteur|wg\/tg|etsi)\b/.test(n) && !n.includes('gmbh') && !n.includes('ltd') && !n.includes('inc')) {
       return true;

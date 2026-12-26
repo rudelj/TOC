@@ -72,6 +72,7 @@ const isInternalActor = (raw: string): boolean => {
   if (!n) return true;
   if (n === 'etsi' || n === 'etsi secretariat' || n === 'secretariat' || n === 'etsi member' || n === 'unknown') return true;
   if (n.includes('etsi secretariat')) return true;
+  if (n.includes('european telecommunications standards institute')) return true;
   if (n === 'wg/tg chair' || n === 'chair' || n === 'tc chair' || n === 'isg chair' || n === 'rapporteur' || n === 'secretary') return true;
   if (/^(chair|vice[- ]?chair|secretary|rapporteur|wg\/tg|etsi)\b/.test(n) && !n.includes('gmbh') && !n.includes('ltd') && !n.includes('inc')) {
     return true;
@@ -170,9 +171,32 @@ export const GovernanceRiskView: React.FC<GovernanceRiskViewProps> = ({
       map[key][actor] = (map[key][actor] || 0) + 1;
     };
 
+    const norm = (s: string) => (s || '').toLowerCase().replace(/[\s\-_]+/g, '');
+    const wgLookupByComm: Record<string, Map<string, string>> = {};
+    workingGroups.forEach((wg) => {
+      if (!commIds.has(wg.committeeId)) return;
+      if (!wgLookupByComm[wg.committeeId]) wgLookupByComm[wg.committeeId] = new Map();
+      const map = wgLookupByComm[wg.committeeId];
+      map.set(norm(wg.code), wg.id);
+      map.set(norm(wg.name), wg.id);
+      const shortPart = wg.code.split(' ').slice(1).join(' ');
+      if (shortPart) map.set(norm(shortPart), wg.id);
+      const nameShort = wg.name.split(' ').slice(1).join(' ');
+      if (nameShort) map.set(norm(nameShort), wg.id);
+    });
+
+    const matchWgId = (committeeId: string, subgroup?: string): string | null => {
+      if (!subgroup) return null;
+      const map = wgLookupByComm[committeeId];
+      if (!map) return null;
+      return map.get(norm(subgroup)) || null;
+    };
+
     officials.forEach((o) => {
       if (!commIds.has(o.committeeId)) return;
       bump(chairsByTarget, o.committeeId, o.organization);
+      const wgId = matchWgId(o.committeeId, (o as any).subgroupName || (o as any).bodyName || '');
+      if (wgId) bump(chairsByTarget, wgId, o.organization);
       if ((o as any).country) {
         const ctry = String((o as any).country).trim().toUpperCase();
         if (ctry && ctry.length <= 3) {
@@ -186,12 +210,8 @@ export const GovernanceRiskView: React.FC<GovernanceRiskViewProps> = ({
       if (!commIds.has(wi.committeeId)) return;
       const org = wi.rapporteur?.organization || '';
       bump(rapsByTarget, wi.committeeId, org);
-      if (wi.subgroupName) {
-        const wg = workingGroups.find(
-          (w) => w.committeeId === wi.committeeId && (w.code === wi.subgroupName || w.name === wi.subgroupName)
-        );
-        if (wg) bump(rapsByTarget, wg.id, org);
-      }
+      const wgId = matchWgId(wi.committeeId, wi.subgroupName);
+      if (wgId) bump(rapsByTarget, wgId, org);
     });
 
     contributions.forEach((c) => {
@@ -199,6 +219,8 @@ export const GovernanceRiskView: React.FC<GovernanceRiskViewProps> = ({
       const yr = parseInt((c.date || '').slice(0, 4), 10);
       if (yr && filter.year && yr !== filter.year) return;
       bump(contribsByTarget, c.committeeId, c.memberName);
+      const wgId = matchWgId(c.committeeId, (c as any).subgroupName || c.meetingName?.split(' ')[0]);
+      if (wgId) bump(contribsByTarget, wgId, c.memberName);
     });
 
     const evalRows: BodyRiskRow[] = [];
