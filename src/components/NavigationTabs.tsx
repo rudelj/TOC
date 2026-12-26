@@ -17,7 +17,8 @@ export type TabKey =
   | 'contributions'
   | 'workItems'
   | 'officials'
-  | 'externalRelations';
+  | 'externalRelations'
+  | 'governance';
 
 interface NavigationTabsProps {
   activeTab: TabKey;

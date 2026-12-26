@@ -20,6 +20,7 @@ import { ContributionsView } from './components/views/ContributionsView';
 import { WorkItemsView } from './components/views/WorkItemsView';
 import { OfficialsView } from './components/views/OfficialsView';
 import { ExternalRelationsView } from './components/views/ExternalRelationsView';
+import { GovernanceRiskView } from './components/views/GovernanceRiskView';
 import { fetchLiveDatabaseData } from './services/api';
 import { Download, RefreshCw, Share2, CheckCircle2 } from 'lucide-react';
 import {
@@ -334,7 +335,8 @@ export function App() {
           'contributions',
           'workItems',
           'officials',
-          'externalRelations'
+          'externalRelations',
+          'governance'
         ];
         if (validTabs.includes(event.data.tab)) {
           setActiveTab(event.data.tab);
@@ -687,6 +689,17 @@ export function App() {
 
           {activeTab === 'externalRelations' && (
             <ExternalRelationsView kpis={kpis} filter={filter} />
+          )}
+
+          {activeTab === 'governance' && (
+            <GovernanceRiskView
+              filter={filter}
+              committees={committees}
+              workingGroups={workingGroups}
+              officials={officials}
+              workItems={workItems}
+              contributions={contributions}
+            />
           )}
         </div>
       </main>
