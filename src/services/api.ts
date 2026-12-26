@@ -22,6 +22,56 @@ const API_BASE_URL = window.location.pathname.startsWith('/ds')
     ? '/TOC/api'
     : '/api/toc';
 
+export interface ListservTbActivity {
+  tb_key1: string;
+  lists_count: number;
+  dormant_lists_count: number;
+  total_subscribers: number;
+  total_emails_ytd: number;
+  total_emails_prev_year: number;
+  yoy_pct: number | null;
+  emails_per_subscriber: number;
+  last_email_at: string | null;
+  days_since_last_email: number | null;
+  health: 'Active' | 'Declining' | 'Dormant';
+}
+
+export interface ListservActivityResponse {
+  year: number;
+  prev_year: number;
+  summary: {
+    total_tbs: number;
+    total_lists: number;
+    total_emails_ytd: number;
+    total_emails_prev_year: number;
+    yoy_pct: number | null;
+    active_tbs: number;
+    declining_tbs: number;
+    dormant_tbs: number;
+  };
+  by_key: Record<string, ListservTbActivity>;
+}
+
+let _listservMemCache: { ts: number; data: ListservActivityResponse } | null = null;
+
+export async function fetchListservActivity(): Promise<ListservActivityResponse | null> {
+  if (_listservMemCache && Date.now() - _listservMemCache.ts < CLIENT_CACHE_TTL_MS) {
+    return _listservMemCache.data;
+  }
+  const url = window.location.pathname.startsWith('/ds')
+    ? '/ds/api/listserv/activity'
+    : '/api/listserv/activity';
+  try {
+    const res = await fetch(url, { method: 'GET', credentials: 'omit' });
+    if (!res.ok) return _listservMemCache ? _listservMemCache.data : null;
+    const data: ListservActivityResponse = await res.json();
+    _listservMemCache = { ts: Date.now(), data };
+    return data;
+  } catch {
+    return _listservMemCache ? _listservMemCache.data : null;
+  }
+}
+
 export async function checkDatabaseHealth(): Promise<{ connected: boolean; server?: string }> {
   try {
     const res = await fetch(`${API_BASE_URL}/health`, { method: 'GET', credentials: 'omit' });

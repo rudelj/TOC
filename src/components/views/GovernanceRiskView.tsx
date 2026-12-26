@@ -10,6 +10,7 @@ import {
 } from '../../types';
 import { Pagination } from '../common/Pagination';
 import { useEmbeddedModalStyle } from '../../hooks/useEmbeddedModalStyle';
+import { fetchListservActivity, ListservActivityResponse, ListservTbActivity } from '../../services/api';
 import {
   AlertTriangle,
   Download,
@@ -317,6 +318,23 @@ export const GovernanceRiskView: React.FC<GovernanceRiskViewProps> = ({
   const [currentPage, setCurrentPage] = useState(1);
   const { overlayClass: modalOverlayClass, overlayStyle: modalOverlayStyle } = useEmbeddedModalStyle('z-50');
   const pageSize = 50;
+  const [listservData, setListservData] = useState<ListservActivityResponse | null>(null);
+  React.useEffect(() => {
+    fetchListservActivity().then((d) => { if (d) setListservData(d); });
+  }, []);
+  const findEmailActivity = (code: string, parentCode?: string): ListservTbActivity | null => {
+    if (!listservData?.by_key) return null;
+    const strip = (s: string) => s.toUpperCase().replace(/^(TC|ISG|SC|SDG|WG|TB)\s+/i, '').trim();
+    const k1 = strip(code);
+    if (listservData.by_key[k1]) return listservData.by_key[k1];
+    const t1 = k1.split(/[\s_/()-]+/)[0];
+    if (t1 && listservData.by_key[t1]) return listservData.by_key[t1];
+    if (parentCode) {
+      const k2 = strip(parentCode);
+      if (listservData.by_key[k2]) return listservData.by_key[k2];
+    }
+    return null;
+  };
 
   const summary = useMemo(() => {
     // 1. Build country lookup map from members, officials, contributions
@@ -949,12 +967,13 @@ export const GovernanceRiskView: React.FC<GovernanceRiskViewProps> = ({
                 <th className="py-2.5 px-3">Rapporteurs (CR1)</th>
                 <th className="py-2.5 px-3">Contributions (CR1)</th>
                 <th className="py-2.5 px-3">Dominant Country</th>
+                <th className="py-2.5 px-3 text-right">Email Activity ({listservData?.year || 2026})</th>
                 <th className="py-2.5 px-3">Signals</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[#f1f5f9] text-xs">
               {paginatedRows.length === 0 ? (
-                <tr><td colSpan={7} className="py-10 text-center text-[#64748b]">No committee or working group found for these criteria.</td></tr>
+                <tr><td colSpan={8} className="py-10 text-center text-[#64748b]">No committee or working group found for these criteria.</td></tr>
               ) : (
                 paginatedRows.map((r) => {
                   const meta = RISK_META[r.riskLevel];
@@ -985,6 +1004,27 @@ export const GovernanceRiskView: React.FC<GovernanceRiskViewProps> = ({
                             <Globe className="w-3 h-3" /> {r.dominantCountry} {r.dominantCountryShare.toFixed(0)}%
                           </span>
                         ) : <span className="text-[11px] text-[#94a3b8]">—</span>}
+                      </td>
+                      <td className="py-2.5 px-3 text-right whitespace-nowrap tabular-nums">
+                        {(() => {
+                          const ea = findEmailActivity(r.code, r.parentCommitteeCode);
+                          if (!ea) return <span className="text-[11px] text-[#94a3b8]">—</span>;
+                          const badge =
+                            ea.health === 'Active'
+                              ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                              : ea.health === 'Declining'
+                                ? 'bg-amber-50 text-amber-700 border-amber-200'
+                                : 'bg-rose-50 text-rose-700 border-rose-200';
+                          const yoy = ea.yoy_pct !== null ? `${ea.yoy_pct > 0 ? '+' : ''}${ea.yoy_pct}%` : 'new';
+                          return (
+                            <div className="inline-flex flex-col items-end">
+                              <span className="font-bold text-[#003764]">{ea.total_emails_ytd.toLocaleString()}</span>
+                              <span className={`text-[11px] font-semibold px-1.5 py-0.2 rounded-full border ${badge}`}>
+                                {ea.health === 'Dormant' ? `Dormant${ea.days_since_last_email !== null ? ` · ${ea.days_since_last_email}d` : ''}` : yoy}
+                              </span>
+                            </div>
+                          );
+                        })()}
                       </td>
                       <td className="py-2.5 px-3 max-w-[220px]">
                         {r.flags.length > 0 ? (
