@@ -38,12 +38,21 @@ export interface MeetingsByYearPoint {
   count: number;
 }
 
+const _meetingsByYearMemCache = new Map<string, { ts: number; data: MeetingsByYearPoint[] }>();
+const _bundleMemCache = new Map<string, { ts: number; data: LiveBundleResponse }>();
+const CLIENT_CACHE_TTL_MS = 5 * 60 * 1000;
+
 export async function fetchMeetingsByYear(
   endYear: number = 2026,
   years: number = 10,
   committeeId: string = 'ALL',
   category: string = 'ALL'
 ): Promise<MeetingsByYearPoint[] | null> {
+  const key = `${endYear}_${years}_${committeeId}_${category}`;
+  const cached = _meetingsByYearMemCache.get(key);
+  if (cached && Date.now() - cached.ts < CLIENT_CACHE_TTL_MS) {
+    return cached.data;
+  }
   try {
     const params = new URLSearchParams({
       end_year: String(endYear),
@@ -55,11 +64,13 @@ export async function fetchMeetingsByYear(
       method: 'GET',
       credentials: 'omit'
     });
-    if (!res.ok) return null;
-    return await res.json();
+    if (!res.ok) return cached ? cached.data : null;
+    const data: MeetingsByYearPoint[] = await res.json();
+    _meetingsByYearMemCache.set(key, { ts: Date.now(), data });
+    return data;
   } catch (err) {
     console.warn('Meetings-by-year endpoint unreachable:', err);
-    return null;
+    return cached ? cached.data : null;
   }
 }
 
@@ -67,6 +78,13 @@ export async function fetchLiveDatabaseData(
   year: number = 2025,
   refresh: boolean = false
 ): Promise<LiveBundleResponse | null> {
+  const key = `year_${year}`;
+  if (!refresh) {
+    const cached = _bundleMemCache.get(key);
+    if (cached && Date.now() - cached.ts < CLIENT_CACHE_TTL_MS) {
+      return cached.data;
+    }
+  }
   try {
     const refreshParam = refresh ? '&refresh=1' : '';
     const res = await fetch(`${API_BASE_URL}/data?year=${year}${refreshParam}`, {
@@ -74,7 +92,11 @@ export async function fetchLiveDatabaseData(
       credentials: 'omit'
     });
     if (!res.ok) return null;
-    return await res.json();
+    const data: LiveBundleResponse = await res.json();
+    if (data && data.connected) {
+      _bundleMemCache.set(key, { ts: Date.now(), data });
+    }
+    return data;
   } catch (err) {
     console.warn('Live database connection unreachable, using local data:', err);
     return null;

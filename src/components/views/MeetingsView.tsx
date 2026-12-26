@@ -17,12 +17,12 @@ import {
   Pie,
   Cell,
   Tooltip,
-  Legend,
   BarChart,
   Bar,
   XAxis,
   YAxis,
-  CartesianGrid
+  CartesianGrid,
+  LabelList
 } from 'recharts';
 import { fetchMeetingsByYear, MeetingsByYearPoint } from '../../services/api';
 
@@ -185,94 +185,105 @@ export const MeetingsView: React.FC<MeetingsViewProps> = ({
                   fontSize: '12px'
                 }}
               />
-              <Bar dataKey="count" name="Meetings" fill="#003764" radius={[4, 4, 0, 0]} maxBarSize={64} />
+              <Bar dataKey="count" name="Meetings" fill="#003764" radius={[4, 4, 0, 0]} maxBarSize={64}>
+                <LabelList
+                  dataKey="count"
+                  position="top"
+                  formatter={(v: number) => (v > 0 ? v.toLocaleString() : '')}
+                  style={{ fontSize: '10px', fontWeight: 700, fill: '#003764' }}
+                />
+              </Bar>
             </BarChart>
           </ResponsiveContainer>
         </div>
       </div>
 
-      {/* Distribution Charts */}
+      {/* Distribution Charts with Counts & Percentages */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        {/* Plenary vs Ad-hoc */}
-        <div className="bg-white rounded-xl border border-slate-200 p-5 shadow-sm">
-          <h3 className="text-sm font-bold text-slate-900 mb-1">Meeting Type Distribution</h3>
-          <p className="text-xs text-slate-500 mb-4">Plenary sessions vs Ad-hoc meetings</p>
-          <div className="h-48">
-            <ResponsiveContainer width="100%" height="100%">
-              <PieChart>
-                <Pie
-                  data={plenaryPieData}
-                  cx="50%"
-                  cy="50%"
-                  innerRadius={45}
-                  outerRadius={70}
-                  paddingAngle={5}
-                  dataKey="value"
-                >
-                  {plenaryPieData.map((entry, index) => (
-                    <Cell key={`cell-${index}`} fill={entry.color} />
-                  ))}
-                </Pie>
-                <Tooltip />
-                <Legend wrapperStyle={{ fontSize: '11px' }} />
-              </PieChart>
-            </ResponsiveContainer>
-          </div>
-        </div>
-
-        {/* Location Type (F2F vs Remote vs Hybrid) */}
-        <div className="bg-white rounded-xl border border-slate-200 p-5 shadow-sm">
-          <h3 className="text-sm font-bold text-slate-900 mb-1">Attendance Format</h3>
-          <p className="text-xs text-slate-500 mb-4">Physical F2F, Remote virtual, or Hybrid</p>
-          <div className="h-48">
-            <ResponsiveContainer width="100%" height="100%">
-              <PieChart>
-                <Pie
-                  data={formatPieData}
-                  cx="50%"
-                  cy="50%"
-                  innerRadius={45}
-                  outerRadius={70}
-                  paddingAngle={5}
-                  dataKey="value"
-                >
-                  {formatPieData.map((entry, index) => (
-                    <Cell key={`cell-${index}`} fill={entry.color} />
-                  ))}
-                </Pie>
-                <Tooltip />
-                <Legend wrapperStyle={{ fontSize: '11px' }} />
-              </PieChart>
-            </ResponsiveContainer>
-          </div>
-        </div>
-
-        {/* Body Type (WG vs TC) */}
-        <div className="bg-white rounded-xl border border-slate-200 p-5 shadow-sm">
-          <h3 className="text-sm font-bold text-slate-900 mb-1">Technical Body Scope</h3>
-          <p className="text-xs text-slate-500 mb-4">Full Committee (TC) vs Working Group (WG)</p>
-          <div className="h-48">
-            <ResponsiveContainer width="100%" height="100%">
-              <PieChart>
-                <Pie
-                  data={bodyPieData}
-                  cx="50%"
-                  cy="50%"
-                  innerRadius={45}
-                  outerRadius={70}
-                  paddingAngle={5}
-                  dataKey="value"
-                >
-                  {bodyPieData.map((entry, index) => (
-                    <Cell key={`cell-${index}`} fill={entry.color} />
-                  ))}
-                </Pie>
-                <Tooltip />
-                <Legend wrapperStyle={{ fontSize: '11px' }} />
-              </PieChart>
-            </ResponsiveContainer>
-          </div>
-        </div>
+        {[
+          {
+            title: 'Meeting Type Distribution',
+            subtitle: 'Plenary sessions vs Ad-hoc meetings',
+            data: plenaryPieData
+          },
+          {
+            title: 'Attendance Format',
+            subtitle: 'Physical F2F, Remote virtual, or Hybrid',
+            data: formatPieData
+          },
+          {
+            title: 'Technical Body Scope',
+            subtitle: 'Full Committee (TC) vs Working Group (WG)',
+            data: bodyPieData
+          }
+        ].map((chart) => {
+          const total = chart.data.reduce((sum, item) => sum + (item.value || 0), 0);
+          return (
+            <div key={chart.title} className="bg-white rounded-xl border border-slate-200 p-5 shadow-sm flex flex-col">
+              <h3 className="text-sm font-bold text-slate-900 mb-1">{chart.title}</h3>
+              <p className="text-xs text-slate-500 mb-3">{chart.subtitle}</p>
+              <div className="relative h-44">
+                <ResponsiveContainer width="100%" height="100%">
+                  <PieChart>
+                    <Pie
+                      data={chart.data}
+                      cx="50%"
+                      cy="50%"
+                      innerRadius={46}
+                      outerRadius={70}
+                      paddingAngle={4}
+                      dataKey="value"
+                    >
+                      {chart.data.map((entry, index) => (
+                        <Cell key={`cell-${index}`} fill={entry.color} />
+                      ))}
+                    </Pie>
+                    <Tooltip
+                      formatter={(value: number, name: string) => {
+                        const pct = total > 0 ? ((value / total) * 100).toFixed(1) : '0.0';
+                        return [`${value.toLocaleString()} (${pct}%)`, name];
+                      }}
+                      contentStyle={{
+                        backgroundColor: '#ffffff',
+                        borderRadius: '8px',
+                        borderColor: '#dbe2ea',
+                        fontSize: '12px'
+                      }}
+                    />
+                  </PieChart>
+                </ResponsiveContainer>
+                <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
+                  <span className="text-lg font-extrabold text-[#003764] leading-tight">
+                    {total.toLocaleString()}
+                  </span>
+                  <span className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">
+                    Total
+                  </span>
+                </div>
+              </div>
+              <div className="mt-3 space-y-1.5 border-t border-slate-100 pt-3">
+                {chart.data.map((item) => {
+                  const pct = total > 0 ? ((item.value / total) * 100).toFixed(1) : '0.0';
+                  return (
+                    <div key={item.name} className="flex items-center justify-between text-xs gap-2">
+                      <span className="flex items-center gap-2 text-slate-600 truncate">
+                        <span
+                          className="w-2.5 h-2.5 rounded-sm shrink-0"
+                          style={{ backgroundColor: item.color }}
+                        />
+                        <span className="truncate">{item.name}</span>
+                      </span>
+                      <span className="font-semibold text-slate-800 whitespace-nowrap tabular-nums">
+                        {item.value.toLocaleString()}{' '}
+                        <span className="text-slate-400 font-medium">({pct}%)</span>
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          );
+        })}
       </div>
 
       {/* Detailed Meetings Table matching DS .table-card */}
