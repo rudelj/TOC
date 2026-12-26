@@ -141,11 +141,10 @@ export const DeliveryRadarView: React.FC<DeliveryRadarViewProps> = ({
     const lsInMap = new Map<string, number>();
     liaisons.forEach((ls) => {
       if (!commIds.has(ls.committeeId)) return;
-      const dir = (ls.direction || '').toLowerCase();
+      if (ls.direction !== 'IN') return;
       const st = (ls.status || '').toLowerCase();
-      if (dir.includes('in') && st !== 'closed' && st !== 'answered') {
-        lsInMap.set(ls.committeeId, (lsInMap.get(ls.committeeId) || 0) + 1);
-      }
+      if (st.includes('answered') || st.includes('closed') || st.includes('withdrawn')) return;
+      lsInMap.set(ls.committeeId, (lsInMap.get(ls.committeeId) || 0) + 1);
     });
 
     const todayMs = Date.now();
@@ -177,15 +176,15 @@ export const DeliveryRadarView: React.FC<DeliveryRadarViewProps> = ({
       const committeeName = comm?.name || committeeCode;
       const leadTO = comm?.leadTechnicalOfficer || 'ETSI Secretariat';
       const stfNum = (wi as any).stfNumber || '';
-      const isStfFunded = Boolean(stfNum && String(stfNum).trim());
-      const isCriticalDeliverable = wi.deliverableType === 'EN' || isStfFunded;
+      const isStfFunded = Boolean(stfNum && String(stfNum).trim().length > 0);
+      const isCriticalDeliverable = wi.deliverableType === 'EN' || wi.deliverableType === 'EG' || isStfFunded;
 
       const flags: string[] = [];
       const factors: FactorScore[] = [];
 
-      // 1. Schedule & Deadline (max 35)
+      // 1. Schedule & Deadline (max 35) — exact order from tnm.etsi.org/TOC
       let daysToTarget: number | null = null;
-      const targetStr = wi.targetPublicationDate || wi.nextTargetDate || wi.pubPlan;
+      const targetStr = wi.nextTargetDate || wi.targetPublicationDate || wi.pubPlan;
       if (targetStr) {
         const dt = new Date(targetStr).getTime();
         if (!Number.isNaN(dt)) {
@@ -193,10 +192,22 @@ export const DeliveryRadarView: React.FC<DeliveryRadarViewProps> = ({
         }
       }
       let schedPts = 0;
-      let schedDetail = 'No target date recorded';
-      if (daysToTarget !== null) {
-        if (daysToTarget < 0) {
-          schedPts = Math.abs(daysToTarget) >= 90 ? 35 : Math.abs(daysToTarget) >= 30 ? 28 : 22;
+      let schedDetail = 'No target date available';
+      if (wi.isLate && (daysToTarget === null || daysToTarget >= 0)) {
+        schedPts = 28;
+        schedDetail = 'Flagged as late in WPM schedule';
+        flags.push('WPM Late Flag');
+      } else if (daysToTarget !== null) {
+        if (daysToTarget < -90) {
+          schedPts = 35;
+          schedDetail = `${Math.abs(daysToTarget)} days overdue`;
+          flags.push(`Overdue (${Math.abs(daysToTarget)}d)`);
+        } else if (daysToTarget < -30) {
+          schedPts = 28;
+          schedDetail = `${Math.abs(daysToTarget)} days overdue`;
+          flags.push(`Overdue (${Math.abs(daysToTarget)}d)`);
+        } else if (daysToTarget < 0) {
+          schedPts = 22;
           schedDetail = `${Math.abs(daysToTarget)} days overdue`;
           flags.push(`Overdue (${Math.abs(daysToTarget)}d)`);
         } else if (daysToTarget <= 30) {
