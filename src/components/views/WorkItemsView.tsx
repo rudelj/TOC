@@ -303,11 +303,8 @@ export const WorkItemsView: React.FC<WorkItemsViewProps> = ({ kpis, filter, comm
           <h2 className="text-[1.3rem] font-bold text-white mt-1">
             {selectedComm
               ? `${selectedComm.code} — Full Work Programme Deliverables`
-              : 'All Active ETSI Work Programme Deliverables (WPM Consolidated)'}
+              : 'All Active ETSI Work Programme Deliverables'}
           </h2>
-          <p className="text-xs text-[#cbd5e1] mt-0.5">
-            Synchronized with ETSI TOP Platform (tnm.etsi.org/top) and live WPM database records.
-          </p>
         </div>
 
         <div className="flex items-center space-x-2 shrink-0">
