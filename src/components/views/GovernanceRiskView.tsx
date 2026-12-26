@@ -390,7 +390,7 @@ export const GovernanceRiskView: React.FC<GovernanceRiskViewProps> = ({
           </div>
           <p className="text-xs text-[#64748b] mt-0.5">
             Automatically identifies TCs, ISGs and WGs where 1 or 2 actors (or a single country) concentrate a critical share of{' '}
-            <strong>Chairs</strong>, <strong>Rapporteurs</strong> or <strong>Contributions</strong> (excluding ETSI Secretariat staff).
+            <strong>Chairs</strong>, <strong>Rapporteurs</strong> or <strong>Contributions</strong>.
           </p>
         </div>
         <div className="flex items-center gap-2">
