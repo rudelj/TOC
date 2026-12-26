@@ -198,7 +198,8 @@ export function App() {
       'contributions',
       'workItems',
       'officials',
-      'externalRelations'
+      'externalRelations',
+      'governance'
     ];
     const rawTab = sp.get('tab') as TabKey;
     const tab: TabKey = validTabs.includes(rawTab) ? rawTab : 'overview';
@@ -402,7 +403,8 @@ export function App() {
         'contributions',
         'workItems',
         'officials',
-        'externalRelations'
+        'externalRelations',
+        'governance'
       ];
       const rawTab = sp.get('tab') as TabKey;
       setActiveTab(validTabs.includes(rawTab) ? rawTab : 'overview');
