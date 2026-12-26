@@ -68,11 +68,12 @@ export const OfficialsView: React.FC<OfficialsViewProps> = ({ kpis, filter, comm
 
   const handleDraftCallEmail = (official: Official, committeeName: string) => {
     const roleLabel = official.role.replace('_', ' ');
-    const committeeMailingList = `${official.committeeId.toLowerCase()}_membership@list.etsi.org`;
-    const subject = `[ETSI ${committeeName}] CALL FOR CANDIDATURES: Election of ${roleLabel}`;
-
     const commObj = committees?.find((c) => c.id === official.committeeId || c.code === committeeName || c.name === committeeName);
     const toName = commObj?.leadTechnicalOfficer || 'ETSI Technical Officer';
+    const toEmail = commObj?.leadTechnicalOfficerEmail || '';
+    // Use the real verified mailing list from LISTSERV_DB (never fabricate *_membership@list.etsi.org)
+    const committeeMailingList = commObj?.mailingList || toEmail || '';
+    const subject = `[ETSI ${committeeName}] CALL FOR CANDIDATURES: Election of ${roleLabel}`;
 
     const body = `Dear ${committeeName} Members,
 
@@ -93,7 +94,7 @@ ELECTION DETAILS & NOMINATION REQUIREMENTS:
   2. A brief Curriculum Vitae (CV) and candidate motivation statement.
 - Deadline for nominations: At least 30 days prior to the forthcoming Plenary meeting.
 
-Please submit all candidature packages directly to the ETSI Technical Officer, ${toName} (${official.committeeId.toLowerCase()}@etsi.org), with copy to the ETSI Secretariat.
+Please submit all candidature packages directly to the ETSI Technical Officer, ${toName}${toEmail ? ` (${toEmail})` : ''}, with copy to the ETSI Secretariat.
 
 Best regards,
 

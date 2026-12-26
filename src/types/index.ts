@@ -7,6 +7,8 @@ export interface Committee {
   type: CommitteeType;
   description: string;
   leadTechnicalOfficer: string;
+  leadTechnicalOfficerEmail?: string | null;
+  mailingList?: string | null;
   subgroupsCount?: number;
   tbId?: number;
 }

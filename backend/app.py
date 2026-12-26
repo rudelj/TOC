@@ -151,24 +151,73 @@ def get_committees():
             parent_to = {}
             direct_staff = {}
             parent_staff = {}
+            direct_to_email = {}
+            parent_to_email = {}
+            direct_staff_email = {}
+            parent_staff_email = {}
 
             for r in to_rows:
                 tb_id = r[0]
                 parent_id = r[1]
                 name = f"{r[2]} {r[3]}".strip()
                 role = r[4]
+                email = (r[5] or '').strip()
                 is_direct = (tb_id == parent_id)
 
                 if role == 'TECHN_OFFICE':
                     if is_direct and tb_id not in direct_to:
                         direct_to[tb_id] = name
+                        if email:
+                            direct_to_email[tb_id] = email
                     elif not is_direct and parent_id not in parent_to:
                         parent_to[parent_id] = name
-                elif r[6] == 'ETSI' or (r[5] and '@etsi.org' in r[5]):
+                        if email:
+                            parent_to_email[parent_id] = email
+                elif r[6] == 'ETSI' or (email and '@etsi.org' in email.lower()):
                     if is_direct and tb_id not in direct_staff:
                         direct_staff[tb_id] = name
+                        if email:
+                            direct_staff_email[tb_id] = email
                     elif not is_direct and parent_id not in parent_staff:
                         parent_staff[parent_id] = name
+                        if email:
+                            parent_staff_email[parent_id] = email
+
+            # 1b. Resolve official mailing list names from LISTSERV_DB.dbo.abc_lists
+            lists_by_tb: Dict[int, List[tuple]] = {}
+            try:
+                cursor.execute("""
+                    SELECT a.TB_ID, a.title, COUNT(*) AS cnt
+                    FROM LISTSERV_DB.dbo.abc_lists a
+                    WHERE a.title IS NOT NULL AND LEN(LTRIM(RTRIM(a.title))) > 0
+                    GROUP BY a.TB_ID, a.title
+                """)
+                for lr in cursor.fetchall():
+                    lists_by_tb.setdefault(lr[0], []).append((lr[1].strip(), lr[2]))
+            except Exception as e_ls:
+                logger.warning(f"LISTSERV_DB mailing list lookup skipped: {e_ls}")
+
+            def _pick_mailing_list(tb_id_val: int, tb_type_val: str, code_val: str) -> Optional[str]:
+                cands = lists_by_tb.get(tb_id_val) or []
+                if not cands:
+                    return None
+                u_code = code_val.upper().replace(' ', '_')
+                u_type = tb_type_val.upper()
+                preferred = [
+                    u_code,
+                    f"{u_type}_{u_code}",
+                    f"{u_code}_{u_type}",
+                    f"{u_code}-GEN",
+                    f"{u_code}_GEN",
+                    f"{u_code}_ALL"
+                ]
+                by_upper = {t.upper(): (t, c) for t, c in cands}
+                for p in preferred:
+                    if p in by_upper:
+                        return f"{by_upper[p][0]}@list.etsi.org"
+                filtered = [x for x in cands if not any(s in x[0].upper() for s in ('NEWS', 'BRIEFING', 'POC'))]
+                pool = filtered or cands
+                return f"{max(pool, key=lambda x: x[1])[0]}@list.etsi.org"
 
             # 2. Fetch active Technical Bodies
             sql = """
@@ -193,6 +242,8 @@ def get_committees():
                 code = r[1].strip() if r[1] else r[2].strip()
 
                 lead_to = direct_to.get(tb_id) or parent_to.get(tb_id) or direct_staff.get(tb_id) or parent_staff.get(tb_id) or "ETSI Secretariat"
+                lead_to_email = direct_to_email.get(tb_id) or parent_to_email.get(tb_id) or direct_staff_email.get(tb_id) or parent_staff_email.get(tb_id) or ""
+                mailing_list = _pick_mailing_list(tb_id, comm_type, code)
 
                 committees.append({
                     "id": f"{comm_type}_{code}".replace(" ", "_"),
@@ -201,6 +252,8 @@ def get_committees():
                     "type": comm_type,
                     "description": r[4].strip() if r[4] else "",
                     "leadTechnicalOfficer": lead_to,
+                    "leadTechnicalOfficerEmail": lead_to_email or None,
+                    "mailingList": mailing_list,
                     "tbId": tb_id
                 })
             return committees
