@@ -20,14 +20,13 @@ import {
 } from 'lucide-react';
 import {
   ResponsiveContainer,
-  BarChart,
+  ComposedChart,
   Bar,
   XAxis,
   YAxis,
   Tooltip,
   Legend,
   CartesianGrid,
-  LineChart,
   Line
 } from 'recharts';
 
@@ -403,7 +402,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
 
           <div className="h-72">
             <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={kpis.monthlyTrends} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
+              <ComposedChart data={kpis.monthlyTrends} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
                 <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" />
                 <XAxis dataKey="monthLabel" tick={{ fontSize: 11 }} />
                 <YAxis yAxisId="left" tick={{ fontSize: 11 }} />
@@ -420,7 +419,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
                 <Bar yAxisId="left" dataKey="contributions" name="Contributions" fill="#003764" radius={[3, 3, 0, 0]} />
                 <Bar yAxisId="left" dataKey="meetingsCount" name="Meetings" fill="#009fe3" radius={[3, 3, 0, 0]} />
                 <Line yAxisId="right" type="monotone" dataKey="participants" name="Participants" stroke="#16a34a" strokeWidth={2} dot={{ r: 3 }} />
-              </BarChart>
+              </ComposedChart>
             </ResponsiveContainer>
           </div>
         </div>

@@ -338,7 +338,22 @@ export function computeDashboardKPIs(
     }))
     .sort((a, b) => b.contributionsCount - a.contributionsCount);
 
-  const top5Contributors = allContributorsList.slice(0, 5);
+  // Exclude internal ETSI / Secretariat / Chair pseudo-contributors from Top 5 Member Contributors
+  const isInternalOrChairContributor = (name: string): boolean => {
+    const n = (name || '').trim().toLowerCase();
+    if (!n) return true;
+    if (n === 'etsi' || n === 'etsi secretariat' || n === 'secretariat') return true;
+    if (n.includes('etsi secretariat')) return true;
+    if (n === 'wg/tg chair' || n === 'chair' || n === 'tc chair' || n === 'isg chair' || n === 'rapporteur') return true;
+    if (/^(chair|vice[- ]?chair|secretary|rapporteur|wg\/tg|etsi)\b/.test(n) && !n.includes('gmbh') && !n.includes('ltd') && !n.includes('inc')) {
+      return true;
+    }
+    return false;
+  };
+
+  const top5Contributors = allContributorsList
+    .filter((stat) => !isInternalOrChairContributor(stat.name))
+    .slice(0, 5);
   const top5TotalContributions = top5Contributors.reduce((sum, c) => sum + c.contributionsCount, 0);
   const top5Share = totalContribCount > 0
     ? Math.round((top5TotalContributions / totalContribCount) * 100)
