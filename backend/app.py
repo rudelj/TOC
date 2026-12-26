@@ -721,7 +721,7 @@ def get_liaisons(committee_id: Optional[str] = None, year: int = 2026, limit: in
         return []
 
 @app.get("/api/contributions")
-def get_contributions(committee_id: Optional[str] = None, year: Optional[int] = None, start_year: int = 2024, end_year: int = 2026, limit: int = 50000):
+def get_contributions(committee_id: Optional[str] = None, year: Optional[int] = None, start_year: int = 2024, end_year: int = 2026, limit: int = 150000):
     """Retrieve real contributions from NGPPDB.dbo.ViewContribution joined with DSDB"""
     try:
         c_filter = str(committee_id) if committee_id and not hasattr(committee_id, 'default') else None
@@ -940,7 +940,7 @@ def _fetch_and_cache_bundle(y_start: int, y_end: int) -> Dict[str, Any]:
         f_work_items = executor.submit(get_work_items, year=y_end, limit=4000)
         f_meetings = executor.submit(get_meetings, start_year=y_start, end_year=y_end, limit=10000)
         f_liaisons = executor.submit(get_liaisons, year=y_end, limit=1500)
-        f_contributions = executor.submit(get_contributions, start_year=y_start, end_year=y_end, limit=50000)
+        f_contributions = executor.submit(get_contributions, start_year=y_start, end_year=y_end, limit=150000)
         f_members = executor.submit(get_members, limit=1500)
 
         committees = f_committees.result()
