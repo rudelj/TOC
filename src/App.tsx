@@ -350,17 +350,28 @@ export function App() {
     window.parent.postMessage({ type: 'toc:tabChanged', tab: activeTab }, '*');
   }, [activeTab, isEmbedded]);
 
-  // Auto-report content height to parent iframe to avoid nested scrollbars
+  // Auto-report actual content root height (NOT documentElement.scrollHeight) to prevent infinite +24px ratchet loop
   useEffect(() => {
     if (!isEmbedded || !window.parent || window.parent === window) return;
+    let lastSent = 0;
     const sendHeight = () => {
-      const h = document.documentElement.scrollHeight;
-      window.parent.postMessage({ type: 'toc:height', height: h }, '*');
+      const rootEl = document.getElementById('toc-app-root');
+      const h = rootEl ? Math.ceil(rootEl.getBoundingClientRect().height) : 900;
+      if (h > 0 && Math.abs(h - lastSent) > 2) {
+        lastSent = h;
+        window.parent.postMessage({ type: 'toc:height', height: h }, '*');
+      }
     };
-    sendHeight();
+    const raf = requestAnimationFrame(sendHeight);
+    const t = setTimeout(sendHeight, 150);
     const ro = new ResizeObserver(() => sendHeight());
-    ro.observe(document.body);
-    return () => ro.disconnect();
+    const rootEl = document.getElementById('toc-app-root');
+    if (rootEl) ro.observe(rootEl);
+    return () => {
+      cancelAnimationFrame(raf);
+      clearTimeout(t);
+      ro.disconnect();
+    };
   }, [isEmbedded, activeTab]);
 
   // Sync URL query params on tab or filter change
@@ -539,7 +550,7 @@ export function App() {
   };
 
   return (
-    <div className={`${isEmbedded ? 'bg-[#f4f6fa]' : 'min-h-screen bg-[#f4f6fa]'} flex flex-col font-sans text-[#1f2937]`}>
+    <div id="toc-app-root" className={`${isEmbedded ? 'bg-[#f4f6fa]' : 'min-h-screen bg-[#f4f6fa]'} flex flex-col font-sans text-[#1f2937]`}>
       {/* DSBI Clean White Header (hidden when embedded inside DIrectory-ServicesV2) */}
       {!isEmbedded && (
         <Header
@@ -691,7 +702,8 @@ export function App() {
       )}
 
       {/* DSBI Footer */}
-      <footer className="bg-white border-t border-[#dbe2ea] py-3.5 mt-8">
+      {!isEmbedded && (
+        <footer className="bg-white border-t border-[#dbe2ea] py-3.5 mt-8">
         <div className="max-w-[1440px] mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between text-xs text-[#64748b] gap-2">
           <div className="flex items-center space-x-2">
             <span className="font-bold text-[#003764]">ETSI Technical Officer Cockpit (TOC)</span>
@@ -704,7 +716,8 @@ export function App() {
             <span>Design Charter Aligned with DSBI (tnm.etsi.org/ds)</span>
           </div>
         </div>
-      </footer>
+        </footer>
+      )}
     </div>
   );
 }
