@@ -52,7 +52,28 @@ export const WorkItemsView: React.FC<WorkItemsViewProps> = ({ kpis, filter, comm
   const [lateFilter, setLateFilter] = useState<string>('ALL');
   const [selectedWiModal, setSelectedWiModal] = useState<WorkItem | null>(null);
   const [currentPage, setCurrentPage] = useState<number>(1);
+  const [viewportTop, setViewportTop] = useState<number | null>(null);
+  const isEmbedded = typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('embedded') === '1';
   const pageSize = 50;
+
+  useEffect(() => {
+    if (!isEmbedded) return;
+    const onMessage = (e: MessageEvent) => {
+      if (e.data && e.data.type === 'toc:viewport' && typeof e.data.top === 'number') {
+        const docH = document.documentElement.scrollHeight || 1200;
+        const nextTop = Math.max(24, Math.min(Math.round(e.data.top) + 32, Math.max(24, docH - 640)));
+        setViewportTop(nextTop);
+      }
+    };
+    window.addEventListener('message', onMessage);
+    window.parent?.postMessage({ type: 'toc:requestViewport' }, '*');
+    return () => window.removeEventListener('message', onMessage);
+  }, [isEmbedded]);
+
+  const modalOverlayClass = isEmbedded
+    ? 'fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-[1px] flex items-start justify-center p-4 overflow-y-auto'
+    : 'fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-[1px] flex items-center justify-center p-4';
+  const modalOverlayStyle = isEmbedded && viewportTop !== null ? { paddingTop: `${viewportTop}px` } : undefined;
 
   useEffect(() => {
     setCurrentPage(1);
@@ -668,8 +689,8 @@ export const WorkItemsView: React.FC<WorkItemsViewProps> = ({ kpis, filter, comm
 
       {/* Detail Modal for Selected Work Item */}
       {selectedWiModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs">
-          <div className="bg-white rounded-2xl shadow-xl border border-slate-200 max-w-2xl w-full max-h-[90vh] overflow-y-auto">
+        <div className={modalOverlayClass} style={modalOverlayStyle}>
+          <div className="bg-white rounded-2xl shadow-xl border border-slate-200 max-w-2xl w-full max-h-[680px] overflow-y-auto">
             {/* Modal Header */}
             <div className="p-5 border-b border-slate-100 flex items-start justify-between">
               <div>
@@ -851,8 +872,8 @@ export const WorkItemsView: React.FC<WorkItemsViewProps> = ({ kpis, filter, comm
       {/* MODAL 1: STANDARDIZATION MILESTONE SCHEDULE (WPMDB)          */}
       {/* ============================================================ */}
       {scheduleWi && (
-        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-[1px] flex items-center justify-center p-4">
-          <div className="bg-white rounded-[12px] shadow-2xl border border-[#dbe2ea] w-full max-w-5xl max-h-[90vh] flex flex-col overflow-hidden">
+        <div className={modalOverlayClass} style={modalOverlayStyle}>
+          <div className="bg-white rounded-[12px] shadow-2xl border border-[#dbe2ea] w-full max-w-5xl max-h-[680px] flex flex-col overflow-hidden">
             <div className="bg-[#003764] text-white px-6 py-4 flex items-start justify-between gap-4">
               <div>
                 <div className="flex items-center gap-2.5 flex-wrap">
@@ -986,7 +1007,7 @@ export const WorkItemsView: React.FC<WorkItemsViewProps> = ({ kpis, filter, comm
       {/* MODAL 2: INTELLIGENT COMMUNICATION DISPATCHER                */}
       {/* ============================================================ */}
       {dispatcherWi && (
-        <div className="fixed inset-0 z-[60] bg-slate-900/50 backdrop-blur-[1px] flex items-center justify-center p-4">
+        <div className={isEmbedded ? 'fixed inset-0 z-[60] bg-slate-900/50 backdrop-blur-[1px] flex items-start justify-center p-4 overflow-y-auto' : 'fixed inset-0 z-[60] bg-slate-900/50 backdrop-blur-[1px] flex items-center justify-center p-4'} style={modalOverlayStyle}>
           <div className="bg-white rounded-[12px] shadow-2xl border border-[#dbe2ea] w-full max-w-2xl overflow-hidden">
             <div className="px-6 py-4 border-b border-[#dbe2ea] flex items-start justify-between">
               <div>
