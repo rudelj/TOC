@@ -864,8 +864,8 @@ def get_contributions(committee_id: Optional[str] = None, year: Optional[int] = 
         return []
 
 @app.get("/api/members")
-def get_members(committee_id: Optional[str] = None, limit: int = 1000):
-    """Retrieve real ETSI participating members from DSDB and NGPPDB"""
+def get_members(committee_id: Optional[str] = None, limit: int = 20000):
+    """Retrieve real ETSI member organisations from DSDB.dbo.ABC_TB_MEMBER + ORGANISATION (no NGPPDB pseudo-members)."""
     try:
         c_filter = str(committee_id) if committee_id and not hasattr(committee_id, 'default') else None
         if c_filter == 'None':
@@ -874,107 +874,57 @@ def get_members(committee_id: Optional[str] = None, limit: int = 1000):
         members = []
         seen_keys = set()
 
-        # 1. First fetch active members from DSDB.dbo.ABC_TB_MEMBER + ORGANISATION
-        try:
-            with get_db_cursor("DSDB") as cursor:
-                tb_by_id, tb_by_key = get_tb_resolution_maps(cursor)
-                sql = f"""
-                SELECT DISTINCT TOP ({limit})
-                    o.ORGA_ID,
-                    ISNULL(o.ORGA_SHORT, o.ORGA_NAME) as Acronym,
-                    o.ORGA_NAME,
-                    ISNULL(o.CTY_CODE, 'FR') as Country,
-                    ISNULL(parent.TB_KEY1, t.TB_KEY1) as TB_KEY,
-                    ISNULL(parent.TB_TYPE, t.TB_TYPE) as TB_TYPE,
-                    ISNULL(o.MEMBER_START_DATE, m.START_DATE) as JoinedDate,
-                    o.MEMBER_END_DATE as LeftDate,
-                    m.TB_ID
-                FROM DSDB.dbo.ABC_TB_MEMBER m
-                INNER JOIN DSDB.dbo.Person_View p ON m.PERSON_ID = p.Person_ID
-                INNER JOIN DSDB.dbo.ORGANISATION o ON p.ORGA_ID = o.ORGA_ID
-                LEFT JOIN DSDB.dbo.TAB_TB t ON m.TB_ID = t.TB_ID
-                LEFT JOIN DSDB.dbo.TAB_TB parent ON t.PARENT_TB_ID = parent.TB_ID AND parent.TB_ID > 0
-                WHERE t.TBS_CODE = 'ACTIVE'
-                ORDER BY JoinedDate DESC
-                """
-                cursor.execute(sql)
-                for r in cursor.fetchall():
-                    tb_key = r[4].strip() if r[4] else ''
-                    tb_type = r[5].strip() if r[5] else 'TC'
-                    c_id = tb_by_id.get(r[8]) or tb_by_key.get(tb_key) or f"{tb_type}_{tb_key}".replace(" ", "_")
+        with get_db_cursor("DSDB") as cursor:
+            tb_by_id, tb_by_key = get_tb_resolution_maps(cursor)
+            sql = f"""
+            SELECT DISTINCT TOP ({limit})
+                o.ORGA_ID,
+                ISNULL(o.ORGA_SHORT, o.ORGA_NAME) as Acronym,
+                o.ORGA_NAME,
+                ISNULL(o.CTY_CODE, 'FR') as Country,
+                ISNULL(parent.TB_KEY1, t.TB_KEY1) as TB_KEY,
+                ISNULL(parent.TB_TYPE, t.TB_TYPE) as TB_TYPE,
+                ISNULL(o.MEMBER_START_DATE, m.START_DATE) as JoinedDate,
+                o.MEMBER_END_DATE as LeftDate,
+                m.TB_ID
+            FROM DSDB.dbo.ABC_TB_MEMBER m
+            INNER JOIN DSDB.dbo.Person_View p ON m.PERSON_ID = p.Person_ID
+            INNER JOIN DSDB.dbo.ORGANISATION o ON p.ORGA_ID = o.ORGA_ID
+            LEFT JOIN DSDB.dbo.TAB_TB t ON m.TB_ID = t.TB_ID
+            LEFT JOIN DSDB.dbo.TAB_TB parent ON t.PARENT_TB_ID = parent.TB_ID AND parent.TB_ID > 0
+            WHERE t.TBS_CODE = 'ACTIVE'
+              AND (o.ORGA_DELETED IS NULL OR o.ORGA_DELETED = 'N')
+            ORDER BY JoinedDate DESC
+            """
+            cursor.execute(sql)
+            for r in cursor.fetchall():
+                tb_key = r[4].strip() if r[4] else ''
+                tb_type = r[5].strip() if r[5] else 'TC'
+                c_id = tb_by_id.get(r[8]) or tb_by_key.get(tb_key) or f"{tb_type}_{tb_key}".replace(" ", "_")
 
-                    if c_filter and c_filter != 'ALL' and c_id != c_filter:
-                        continue
+                if c_filter and c_filter != 'ALL' and c_id != c_filter:
+                    continue
 
-                    orga_id = r[0]
-                    acronym = r[1].strip() if r[1] else 'Member'
-                    dedup_key = f"{c_id}_{acronym}"
-                    if dedup_key in seen_keys:
-                        continue
-                    seen_keys.add(dedup_key)
+                orga_id = r[0]
+                acronym = r[1].strip() if r[1] else 'Member'
+                dedup_key = f"{c_id}_{orga_id}"
+                if dedup_key in seen_keys:
+                    continue
+                seen_keys.add(dedup_key)
 
-                    joined_str = serialize_row(r[6]) or "2020-01-01"
-                    left_str = serialize_row(r[7])
+                joined_str = serialize_row(r[6]) or "2020-01-01"
+                left_str = serialize_row(r[7])
 
-                    members.append({
-                        "id": f"mem_{orga_id}_{acronym.replace(' ', '_')}",
-                        "name": r[2].strip() if r[2] else acronym,
-                        "acronym": acronym,
-                        "country": r[3].strip() if r[3] else "FR",
-                        "committeeId": c_id,
-                        "joinedDate": joined_str,
-                        "leftDate": left_str,
-                        "status": "left" if left_str else "active"
-                    })
-        except Exception as e_dsdb:
-            logger.warning(f"DSDB members fetch issue: {e_dsdb}")
-
-        # 2. Also ensure active contributing companies in NGPPDB are represented as members
-        try:
-            with get_db_cursor("NGPPDB") as cursor:
-                tb_by_id, tb_by_key = get_tb_resolution_maps(cursor)
-                sql2 = f"""
-                SELECT DISTINCT TOP 500
-                    c.ContributionSource,
-                    ISNULL(parent.TB_KEY1, t.TB_KEY1) as TB_KEY,
-                    ISNULL(parent.TB_TYPE, t.TB_TYPE) as TB_TYPE,
-                    MIN(c.dateAvailable) as FirstContrib
-                FROM dbo.ViewContribution c
-                LEFT JOIN DSDB.dbo.TAB_TB t ON c.fk_Commitee = t.TB_ID
-                LEFT JOIN DSDB.dbo.TAB_TB parent ON t.PARENT_TB_ID = parent.TB_ID AND parent.TB_ID > 0
-                WHERE c.dateAvailable >= '2024-01-01' AND c.ContributionSource IS NOT NULL AND LEN(c.ContributionSource) > 1
-                GROUP BY c.ContributionSource, parent.TB_KEY1, t.TB_KEY1, parent.TB_TYPE, t.TB_TYPE
-                """
-                cursor.execute(sql2)
-                for r in cursor.fetchall():
-                    tb_key = r[1].strip() if r[1] else ''
-                    tb_type = r[2].strip() if r[2] else 'TC'
-                    c_id = tb_by_key.get(tb_key) or f"{tb_type}_{tb_key}".replace(" ", "_")
-
-                    if c_filter and c_filter != 'ALL' and c_id != c_filter:
-                        continue
-
-                    raw_sources = str(r[0] or '').split(',')
-                    for s in raw_sources:
-                        src = s.strip()
-                        if not src or src.lower() in ('none', 'null', 'etsi'):
-                            continue
-                        dedup_key = f"{c_id}_{src}"
-                        if dedup_key in seen_keys:
-                            continue
-                        seen_keys.add(dedup_key)
-
-                        members.append({
-                            "id": f"mem_ngpp_{src.replace(' ', '_')}",
-                            "name": src,
-                            "acronym": src.split(' ')[0],
-                            "country": "EU",
-                            "committeeId": c_id,
-                            "joinedDate": serialize_row(r[3]) or "2024-01-01",
-                            "status": "active"
-                        })
-        except Exception as e_ngpp:
-            logger.warning(f"NGPPDB contributors fetch issue: {e_ngpp}")
+                members.append({
+                    "id": f"mem_{orga_id}_{acronym.replace(' ', '_')}",
+                    "name": r[2].strip() if r[2] else acronym,
+                    "acronym": acronym,
+                    "country": r[3].strip() if r[3] else "FR",
+                    "committeeId": c_id,
+                    "joinedDate": joined_str,
+                    "leftDate": left_str,
+                    "status": "left" if left_str else "active"
+                })
 
         return members
     except Exception as e:
@@ -997,7 +947,7 @@ def _fetch_and_cache_bundle(y_start: int, y_end: int) -> Dict[str, Any]:
         f_meetings = executor.submit(get_meetings, start_year=y_start, end_year=y_end, limit=10000)
         f_liaisons = executor.submit(get_liaisons, year=y_end, limit=1500)
         f_contributions = executor.submit(get_contributions, start_year=y_start, end_year=y_end, limit=150000)
-        f_members = executor.submit(get_members, limit=1500)
+        f_members = executor.submit(get_members, limit=20000)
 
         committees = f_committees.result()
         working_groups = f_working_groups.result()
