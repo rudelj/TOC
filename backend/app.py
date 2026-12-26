@@ -865,7 +865,7 @@ def get_contributions(committee_id: Optional[str] = None, year: Optional[int] = 
 
 @app.get("/api/members")
 def get_members(committee_id: Optional[str] = None, limit: int = 20000):
-    """Retrieve real ETSI member organisations from DSDB.dbo.ABC_TB_MEMBER + ORGANISATION (no NGPPDB pseudo-members)."""
+    """Retrieve real ETSI member organisations from DSDB (Orga_Group_Association + ORGANISATION + Orga_Status)."""
     try:
         c_filter = str(committee_id) if committee_id and not hasattr(committee_id, 'default') else None
         if c_filter == 'None':
@@ -879,28 +879,45 @@ def get_members(committee_id: Optional[str] = None, limit: int = 20000):
             sql = f"""
             SELECT DISTINCT TOP ({limit})
                 o.ORGA_ID,
-                ISNULL(o.ORGA_SHORT, o.ORGA_NAME) as Acronym,
+                ISNULL(NULLIF(LTRIM(RTRIM(o.ORGA_SHORT)), ''), o.ORGA_NAME) as Acronym,
                 o.ORGA_NAME,
-                ISNULL(o.CTY_CODE, 'FR') as Country,
+                ISNULL(NULLIF(LTRIM(RTRIM(o.CTY_CODE)), ''), 'EU') as Country,
                 ISNULL(parent.TB_KEY1, t.TB_KEY1) as TB_KEY,
                 ISNULL(parent.TB_TYPE, t.TB_TYPE) as TB_TYPE,
-                ISNULL(o.MEMBER_START_DATE, m.START_DATE) as JoinedDate,
-                o.MEMBER_END_DATE as LeftDate,
-                m.TB_ID
-            FROM DSDB.dbo.ABC_TB_MEMBER m
-            INNER JOIN DSDB.dbo.Person_View p ON m.PERSON_ID = p.Person_ID
-            INNER JOIN DSDB.dbo.ORGANISATION o ON p.ORGA_ID = o.ORGA_ID
-            LEFT JOIN DSDB.dbo.TAB_TB t ON m.TB_ID = t.TB_ID
-            LEFT JOIN DSDB.dbo.TAB_TB parent ON t.PARENT_TB_ID = parent.TB_ID AND parent.TB_ID > 0
-            WHERE t.TBS_CODE = 'ACTIVE'
-              AND (o.ORGA_DELETED IS NULL OR o.ORGA_DELETED = 'N')
+                (
+                    SELECT TOP 1 s.StartDate
+                    FROM organisation.Orga_Status s
+                    WHERE s.OrgaId = o.ORGA_ID
+                    ORDER BY s.StartDate DESC
+                ) as JoinedDate,
+                (
+                    SELECT TOP 1 s.EndDate
+                    FROM organisation.Orga_Status s
+                    WHERE s.OrgaId = o.ORGA_ID
+                      AND (s.EndDate IS NULL OR s.EndDate > GETDATE())
+                    ORDER BY s.StartDate DESC
+                ) as ActiveEndDate,
+                (
+                    SELECT TOP 1 s.EndDate
+                    FROM organisation.Orga_Status s
+                    WHERE s.OrgaId = o.ORGA_ID
+                    ORDER BY s.StartDate DESC
+                ) as LatestEndDate,
+                t.TB_ID
+            FROM dbo.Orga_Group_Association a
+            INNER JOIN dbo.ORGANISATION o ON a.Orga_Id = o.ORGA_ID
+            INNER JOIN dbo.TAB_TB t ON a.Group_Id = t.TB_ID
+            LEFT JOIN dbo.TAB_TB parent ON t.PARENT_TB_ID = parent.TB_ID AND parent.TB_ID > 0
+            WHERE (o.ORGA_DELETED IS NULL OR o.ORGA_DELETED = 'N')
+              AND t.TBS_CODE = 'ACTIVE'
             ORDER BY JoinedDate DESC
             """
             cursor.execute(sql)
             for r in cursor.fetchall():
                 tb_key = r[4].strip() if r[4] else ''
                 tb_type = r[5].strip() if r[5] else 'TC'
-                c_id = tb_by_id.get(r[8]) or tb_by_key.get(tb_key) or f"{tb_type}_{tb_key}".replace(" ", "_")
+                tb_id_val = r[9]
+                c_id = tb_by_id.get(tb_id_val) or tb_by_key.get(tb_key) or f"{tb_type}_{tb_key}".replace(" ", "_")
 
                 if c_filter and c_filter != 'ALL' and c_id != c_filter:
                     continue
@@ -913,17 +930,19 @@ def get_members(committee_id: Optional[str] = None, limit: int = 20000):
                 seen_keys.add(dedup_key)
 
                 joined_str = serialize_row(r[6]) or "2020-01-01"
-                left_str = serialize_row(r[7])
+                latest_end = serialize_row(r[8])
+                active_end = serialize_row(r[7])
+                is_left = bool(latest_end and not active_end and str(latest_end) <= datetime.date.today().isoformat())
 
                 members.append({
                     "id": f"mem_{orga_id}_{acronym.replace(' ', '_')}",
-                    "name": r[2].strip() if r[2] else acronym,
+                    "name": (r[2] or acronym).strip(),
                     "acronym": acronym,
-                    "country": r[3].strip() if r[3] else "FR",
+                    "country": (r[3] or "EU").strip(),
                     "committeeId": c_id,
                     "joinedDate": joined_str,
-                    "leftDate": left_str,
-                    "status": "left" if left_str else "active"
+                    "leftDate": latest_end if is_left else None,
+                    "status": "left" if is_left else "active"
                 })
 
         return members
