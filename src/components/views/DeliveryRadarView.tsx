@@ -7,6 +7,7 @@ import {
   WorkItem
 } from '../../types';
 import { Pagination } from '../common/Pagination';
+import { useEmbeddedModalStyle } from '../../hooks/useEmbeddedModalStyle';
 import {
   Activity,
   AlertTriangle,
@@ -101,6 +102,7 @@ export const DeliveryRadarView: React.FC<DeliveryRadarViewProps> = ({
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedItem, setSelectedItem] = useState<RadarItem | null>(null);
   const [currentPage, setCurrentPage] = useState(1);
+  const { overlayClass: modalOverlayClass, overlayStyle: modalOverlayStyle } = useEmbeddedModalStyle('z-50');
   const pageSize = 25;
 
   const summary = useMemo(() => {
@@ -637,7 +639,7 @@ export const DeliveryRadarView: React.FC<DeliveryRadarViewProps> = ({
                 </PieChart>
               </ResponsiveContainer>
             </div>
-            <div className="flex flex-wrap justify-center gap-2 text-[10px]">
+            <div className="flex flex-wrap justify-center gap-2 text-[11px]">
               {distributionData.map((d) => (
                 <span key={d.name} className="inline-flex items-center gap-1 font-semibold text-[#334155]">
                   <span className="w-2 h-2 rounded-full" style={{ backgroundColor: d.color }} />
@@ -648,7 +650,7 @@ export const DeliveryRadarView: React.FC<DeliveryRadarViewProps> = ({
           </div>
 
           <div className="border-t border-[#e2e8f0] pt-3 space-y-2.5">
-            <div className="text-[10px] font-bold uppercase tracking-wider text-[#64748b]">By Deliverable Type</div>
+            <div className="text-[11px] font-bold uppercase tracking-wider text-[#64748b]">By Deliverable Type</div>
             {summary.byDeliverableType.slice(0, 6).map((dt) => {
               const atRisk = dt.critical + dt.high;
               const pct = dt.total > 0 ? Math.round((atRisk / dt.total) * 100) : 0;
@@ -719,7 +721,7 @@ export const DeliveryRadarView: React.FC<DeliveryRadarViewProps> = ({
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse">
             <thead className="bg-[#f8fafc] border-b border-[#dbe2ea]">
-              <tr className="text-[10px] font-bold uppercase tracking-wider text-[#64748b]">
+              <tr className="text-[11px] font-bold uppercase tracking-wider text-[#64748b]">
                 <th className="py-2.5 px-4">Work Item</th>
                 <th className="py-2.5 px-3">Committee</th>
                 <th className="py-2.5 px-3">Risk</th>
@@ -740,13 +742,13 @@ export const DeliveryRadarView: React.FC<DeliveryRadarViewProps> = ({
                     <td className="py-2.5 px-3 font-semibold text-slate-700 whitespace-nowrap">{i.committeeCode}</td>
                     <td className="py-2.5 px-3 whitespace-nowrap">
                       <span className={`font-extrabold mr-1.5 ${meta.text}`}>{i.riskScore}</span>
-                      <span className={`text-[10px] font-bold px-2 py-0.5 rounded-[4px] border ${meta.bg} ${meta.text} ${meta.border}`}>{meta.label}</span>
+                      <span className={`text-[11px] font-bold px-2 py-0.5 rounded-[4px] border ${meta.bg} ${meta.text} ${meta.border}`}>{meta.label}</span>
                     </td>
                     <td className="py-2.5 px-3 text-right tabular-nums font-bold text-slate-700">+{i.predictedSlipDays}d</td>
                     <td className="py-2.5 px-3 text-slate-700 whitespace-nowrap">{i.workItem.rapporteur?.name || <span className="text-rose-600 font-semibold">Unassigned</span>}</td>
                     <td className="py-2.5 px-3">
                       <div className="flex flex-wrap gap-1">
-                        {i.flags.slice(0, 3).map((fl) => <span key={fl} className="text-[9.5px] px-1.5 py-0.5 rounded bg-[#f1f5f9] text-[#334155] font-medium">{fl}</span>)}
+                        {i.flags.slice(0, 3).map((fl) => <span key={fl} className="text-[11px] px-1.5 py-0.5 rounded bg-[#f1f5f9] text-[#334155] font-medium">{fl}</span>)}
                       </div>
                     </td>
                   </tr>
@@ -760,14 +762,14 @@ export const DeliveryRadarView: React.FC<DeliveryRadarViewProps> = ({
 
       {/* Factor Breakdown Modal */}
       {selectedItem && (
-        <div className="fixed inset-0 z-50 bg-[#003764]/45 backdrop-blur-[1px] flex items-center justify-center p-4" onClick={() => setSelectedItem(null)}>
-          <div className="bg-white rounded-[10px] border border-[#dbe2ea] shadow-2xl max-w-2xl w-full max-h-[85vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
+        <div className={modalOverlayClass} style={modalOverlayStyle} onClick={() => setSelectedItem(null)}>
+          <div className="bg-white rounded-[10px] border border-[#dbe2ea] shadow-2xl max-w-2xl w-full max-h-[680px] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
             <div className="sticky top-0 bg-[#003764] text-white px-5 py-4 flex items-start justify-between gap-3 rounded-t-[10px]">
               <div>
                 <h3 className="text-base font-extrabold">{selectedItem.workItem.reference} — Score {selectedItem.riskScore}/100</h3>
                 <p className="text-xs text-[#c7d8ed] mt-0.5">{selectedItem.workItem.title}</p>
               </div>
-              <button type="button" onClick={() => setSelectedItem(null)} className="text-white/80 hover:text-white p-1"><X className="w-5 h-5" /></button>
+              <button type="button" onClick={() => setSelectedItem(null)} aria-label="Close" className="text-white/80 hover:text-white p-1"><X className="w-5 h-5" /></button>
             </div>
             <div className="p-5 space-y-4">
               <div className="space-y-2.5">
@@ -785,7 +787,7 @@ export const DeliveryRadarView: React.FC<DeliveryRadarViewProps> = ({
                 ))}
               </div>
               <div className="rounded-lg border border-amber-200 bg-amber-50 p-3.5 text-xs text-amber-900">
-                <strong className="block uppercase tracking-wider text-[10px] mb-1">Recommended Action</strong>
+                <strong className="block uppercase tracking-wider text-[11px] mb-1">Recommended Action</strong>
                 {selectedItem.recommendation}
               </div>
             </div>

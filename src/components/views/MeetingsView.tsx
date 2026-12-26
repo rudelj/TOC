@@ -256,7 +256,7 @@ export const MeetingsView: React.FC<MeetingsViewProps> = ({
                   <span className="text-lg font-extrabold text-[#003764] leading-tight">
                     {total.toLocaleString()}
                   </span>
-                  <span className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">
+                  <span className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">
                     Total
                   </span>
                 </div>
@@ -379,7 +379,7 @@ export const MeetingsView: React.FC<MeetingsViewProps> = ({
                       <td className="py-3 px-4 text-slate-600 whitespace-nowrap">{m.date}</td>
                       <td className="py-3 px-4">
                         <span
-                          className={`px-2 py-0.5 rounded text-[10px] font-semibold ${
+                          className={`px-2 py-0.5 rounded text-[11px] font-semibold ${
                             m.plenaryType === 'PL'
                               ? 'bg-blue-100 text-blue-800'
                               : 'bg-teal-100 text-teal-800'
@@ -390,7 +390,7 @@ export const MeetingsView: React.FC<MeetingsViewProps> = ({
                       </td>
                       <td className="py-3 px-4">
                         <span
-                          className={`px-2 py-0.5 rounded text-[10px] font-semibold ${
+                          className={`px-2 py-0.5 rounded text-[11px] font-semibold ${
                             m.locationType === 'F2F'
                               ? 'bg-emerald-100 text-emerald-800'
                               : m.locationType === 'remote'
@@ -427,7 +427,7 @@ export const MeetingsView: React.FC<MeetingsViewProps> = ({
                         {m.contributionsAddressed}
                       </td>
                       <td className="py-3 px-4 text-center">
-                        <span className="px-2 py-0.5 rounded-full bg-slate-100 font-bold text-slate-800 text-[10px]">
+                        <span className="px-2 py-0.5 rounded-full bg-slate-100 font-bold text-slate-800 text-[11px]">
                           {addressedRate}%
                         </span>
                       </td>

@@ -190,7 +190,7 @@ export const ContributionsView: React.FC<ContributionsViewProps> = ({ kpis, filt
                       <span className="font-semibold text-slate-800">{status}</span>
                     </div>
                     <span className="font-bold text-slate-700">
-                      {count} <span className="text-[10px] text-slate-400 font-normal">({percentage}%)</span>
+                      {count} <span className="text-[11px] text-slate-400 font-normal">({percentage}%)</span>
                     </span>
                   </div>
                 );
@@ -313,13 +313,13 @@ export const ContributionsView: React.FC<ContributionsViewProps> = ({ kpis, filt
                     <td className="py-3 px-4 font-semibold text-slate-800 max-w-md">{c.title}</td>
                     <td className="py-3 px-4 text-slate-700">{c.memberName}</td>
                     <td className="py-3 px-4">
-                      <span className="px-2 py-0.5 rounded text-[10px] font-semibold bg-slate-100 text-slate-800">
+                      <span className="px-2 py-0.5 rounded text-[11px] font-semibold bg-slate-100 text-slate-800">
                         {typeLabels[c.type] || c.type}
                       </span>
                     </td>
                     <td className="py-3 px-4 text-center">
                       <span
-                        className="px-2.5 py-0.5 rounded-full text-[10px] font-bold text-white shadow-sm"
+                        className="px-2.5 py-0.5 rounded-full text-[11px] font-bold text-white shadow-sm"
                         style={{ backgroundColor: statusColors[c.status] || '#64748b' }}
                       >
                         {c.status}

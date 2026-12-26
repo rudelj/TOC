@@ -502,7 +502,7 @@ export const WorkItemsView: React.FC<WorkItemsViewProps> = ({ kpis, filter, comm
                       {/* Column 1: Deliverable / Standard */}
                       <td className="py-3.5 px-4 align-top whitespace-nowrap">
                         <div className="flex items-center space-x-1.5">
-                          <span className={`text-[10px] font-bold px-1.5 py-0.2 rounded border ${badgeColor}`}>
+                          <span className={`text-[11px] font-bold px-1.5 py-0.2 rounded border ${badgeColor}`}>
                             {wi.deliverableType}
                           </span>
                           <span className="font-mono font-bold text-[#003764] group-hover:text-[#0066b2]">
@@ -513,13 +513,13 @@ export const WorkItemsView: React.FC<WorkItemsViewProps> = ({ kpis, filter, comm
                           {wi.code}
                         </div>
                         {wi.version && (
-                          <div className="text-[10px] font-mono text-slate-400 mt-0.5">
+                          <div className="text-[11px] font-mono text-slate-400 mt-0.5">
                             Version: {wi.version}
                           </div>
                         )}
                         {wi.subgroupName && wi.subgroupName !== wi.committeeId && (
                           <div className="mt-1">
-                            <span className="text-[9px] font-medium px-1.5 py-0.2 rounded bg-slate-100 text-slate-600 border border-slate-200">
+                            <span className="text-[11px] font-medium px-1.5 py-0.2 rounded bg-slate-100 text-slate-600 border border-slate-200">
                               {wi.subgroupName}
                             </span>
                           </div>
@@ -537,7 +537,7 @@ export const WorkItemsView: React.FC<WorkItemsViewProps> = ({ kpis, filter, comm
                           </div>
                         )}
                         {wi.supportingCompanies && (
-                          <div className="text-[10px] text-slate-600 mt-1 flex items-center space-x-1 truncate" title={wi.supportingCompanies}>
+                          <div className="text-[11px] text-slate-600 mt-1 flex items-center space-x-1 truncate" title={wi.supportingCompanies}>
                             <Building className="w-3 h-3 text-slate-400 shrink-0" />
                             <span className="font-medium text-slate-700 truncate">
                               Sponsors: {wi.supportingCompanies}
@@ -561,13 +561,13 @@ export const WorkItemsView: React.FC<WorkItemsViewProps> = ({ kpis, filter, comm
                               </a>
                             )}
                             {wi.stfNumber && (
-                              <div className="text-[10px] font-medium text-purple-700 bg-purple-50 border border-purple-200 px-1.5 py-0.2 rounded mt-1 inline-block">
+                              <div className="text-[11px] font-medium text-purple-700 bg-purple-50 border border-purple-200 px-1.5 py-0.2 rounded mt-1 inline-block">
                                 STF #{wi.stfNumber}
                               </div>
                             )}
                           </div>
                         ) : (
-                          <span className="inline-flex items-center space-x-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-50 text-rose-700 border border-rose-200">
+                          <span className="inline-flex items-center space-x-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-rose-50 text-rose-700 border border-rose-200">
                             <AlertTriangle className="w-3 h-3" />
                             <span>No Rapporteur</span>
                           </span>
@@ -579,7 +579,7 @@ export const WorkItemsView: React.FC<WorkItemsViewProps> = ({ kpis, filter, comm
                         <div className="flex items-center space-x-1.5">
                           {getStatusBadge(wi)}
                           {wi.isLate && (
-                            <span className="px-1.5 py-0.2 rounded-full text-[10px] font-bold bg-rose-600 text-white animate-pulse">
+                            <span className="px-1.5 py-0.2 rounded-full text-[11px] font-bold bg-rose-600 text-white animate-pulse">
                               LATE!
                             </span>
                           )}
@@ -588,7 +588,7 @@ export const WorkItemsView: React.FC<WorkItemsViewProps> = ({ kpis, filter, comm
                           <div className="text-[11px] text-slate-600 mt-1.5">
                             <span className="font-medium text-slate-700">Next:</span> {wi.nextStatus}
                             {wi.nextTargetDate && (
-                              <div className="text-[10px] font-mono text-slate-400">
+                              <div className="text-[11px] font-mono text-slate-400">
                                 Target: {wi.nextTargetDate}
                               </div>
                             )}
@@ -609,7 +609,7 @@ export const WorkItemsView: React.FC<WorkItemsViewProps> = ({ kpis, filter, comm
                           <span className="font-mono font-bold text-slate-900">{wi.targetPublicationDate}</span>
                         </div>
                         {wi.publicationDate && (
-                          <div className="text-[10px] text-emerald-700 font-semibold mt-0.5">
+                          <div className="text-[11px] text-emerald-700 font-semibold mt-0.5">
                             Published: {wi.publicationDate}
                           </div>
                         )}
@@ -692,7 +692,7 @@ export const WorkItemsView: React.FC<WorkItemsViewProps> = ({ kpis, filter, comm
             <div className="p-5 border-b border-slate-100 flex items-start justify-between">
               <div>
                 <div className="flex items-center space-x-2">
-                  <span className={`text-[10px] font-bold px-2 py-0.5 rounded border ${getDeliverableBadgeColor(selectedWiModal.deliverableType)}`}>
+                  <span className={`text-[11px] font-bold px-2 py-0.5 rounded border ${getDeliverableBadgeColor(selectedWiModal.deliverableType)}`}>
                     {selectedWiModal.deliverableType}
                   </span>
                   <span className="font-mono font-bold text-sm text-[#003764]">
@@ -749,7 +749,7 @@ export const WorkItemsView: React.FC<WorkItemsViewProps> = ({ kpis, filter, comm
               {/* Key Details Grid */}
               <div className="grid grid-cols-2 gap-4">
                 <div className="p-3 rounded-xl bg-slate-50 border border-slate-200/80 space-y-1.5">
-                  <div className="font-bold text-slate-800 uppercase tracking-wider text-[10px]">
+                  <div className="font-bold text-slate-800 uppercase tracking-wider text-[11px]">
                     Rapporteur
                   </div>
                   {selectedWiModal.rapporteur ? (
@@ -773,13 +773,13 @@ export const WorkItemsView: React.FC<WorkItemsViewProps> = ({ kpis, filter, comm
                 </div>
 
                 <div className="p-3 rounded-xl bg-slate-50 border border-slate-200/80 space-y-1.5">
-                  <div className="font-bold text-slate-800 uppercase tracking-wider text-[10px]">
+                  <div className="font-bold text-slate-800 uppercase tracking-wider text-[11px]">
                     Current Status & Milestone
                   </div>
                   <div>
                     {getStatusBadge(selectedWiModal)}
                     {selectedWiModal.isLate && (
-                      <span className="ml-2 px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-600 text-white">
+                      <span className="ml-2 px-2 py-0.5 rounded-full text-[11px] font-bold bg-rose-600 text-white">
                         LATE!
                       </span>
                     )}
@@ -804,25 +804,25 @@ export const WorkItemsView: React.FC<WorkItemsViewProps> = ({ kpis, filter, comm
                 </h4>
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center">
                   <div className="p-2.5 rounded-lg bg-slate-50 border border-slate-200">
-                    <div className="text-[10px] text-slate-500">TB Adoption</div>
+                    <div className="text-[11px] text-slate-500">TB Adoption</div>
                     <div className="font-mono font-bold text-slate-900 mt-0.5">
                       {selectedWiModal.tbAdoptionDate || '—'}
                     </div>
                   </div>
                   <div className="p-2.5 rounded-lg bg-slate-50 border border-slate-200">
-                    <div className="text-[10px] text-slate-500">WG Approval</div>
+                    <div className="text-[11px] text-slate-500">WG Approval</div>
                     <div className="font-mono font-bold text-slate-900 mt-0.5">
                       {selectedWiModal.wgAppPlan || '—'}
                     </div>
                   </div>
                   <div className="p-2.5 rounded-lg bg-slate-50 border border-slate-200">
-                    <div className="text-[10px] text-slate-500">TB Approval</div>
+                    <div className="text-[11px] text-slate-500">TB Approval</div>
                     <div className="font-mono font-bold text-slate-900 mt-0.5">
                       {selectedWiModal.tbAppPlan || '—'}
                     </div>
                   </div>
                   <div className="p-2.5 rounded-lg bg-slate-50 border border-slate-200">
-                    <div className="text-[10px] text-slate-500">Target Publication</div>
+                    <div className="text-[11px] text-slate-500">Target Publication</div>
                     <div className="font-mono font-bold text-blue-900 mt-0.5">
                       {selectedWiModal.targetPublicationDate || '—'}
                     </div>

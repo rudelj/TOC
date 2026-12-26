@@ -9,6 +9,7 @@ import {
   WorkingGroup
 } from '../../types';
 import { Pagination } from '../common/Pagination';
+import { useEmbeddedModalStyle } from '../../hooks/useEmbeddedModalStyle';
 import {
   AlertTriangle,
   Download,
@@ -314,6 +315,7 @@ export const GovernanceRiskView: React.FC<GovernanceRiskViewProps> = ({
   const [showThresholds, setShowThresholds] = useState(false);
   const [selectedRow, setSelectedRow] = useState<BodyRiskRow | null>(null);
   const [currentPage, setCurrentPage] = useState(1);
+  const { overlayClass: modalOverlayClass, overlayStyle: modalOverlayStyle } = useEmbeddedModalStyle('z-50');
   const pageSize = 50;
 
   const summary = useMemo(() => {
@@ -837,7 +839,7 @@ export const GovernanceRiskView: React.FC<GovernanceRiskViewProps> = ({
                 </PieChart>
               </ResponsiveContainer>
             </div>
-            <div className="flex flex-wrap justify-center gap-2 text-[10px]">
+            <div className="flex flex-wrap justify-center gap-2 text-[11px]">
               {distributionData.map((d) => (
                 <span key={d.name} className="inline-flex items-center gap-1 font-semibold text-[#334155]">
                   <span className="w-2 h-2 rounded-full" style={{ backgroundColor: d.color }} />
@@ -848,7 +850,7 @@ export const GovernanceRiskView: React.FC<GovernanceRiskViewProps> = ({
           </div>
 
           <div className="border-t border-[#e2e8f0] pt-2.5">
-            <div className="text-[10px] font-bold uppercase tracking-wider text-[#64748b] mb-1.5 flex items-center gap-1">
+            <div className="text-[11px] font-bold uppercase tracking-wider text-[#64748b] mb-1.5 flex items-center gap-1">
               <Users className="w-3 h-3" /> Dominant Actors (Critical / High)
             </div>
             <div className="flex flex-wrap gap-1.5">
@@ -858,7 +860,7 @@ export const GovernanceRiskView: React.FC<GovernanceRiskViewProps> = ({
                     key={a.name}
                     type="button"
                     onClick={() => setSearchTerm(a.name)}
-                    className="text-[10px] px-2 py-0.5 rounded bg-[#f1f5f9] hover:bg-[#e2e8f0] text-[#003764] font-semibold transition-colors"
+                    className="text-[11px] px-2 py-0.5 rounded bg-[#f1f5f9] hover:bg-[#e2e8f0] text-[#003764] font-semibold transition-colors"
                   >
                     {a.name} ({a.count})
                   </button>
@@ -871,7 +873,7 @@ export const GovernanceRiskView: React.FC<GovernanceRiskViewProps> = ({
 
           {summary.topCountries.length > 0 && (
             <div className="border-t border-[#e2e8f0] pt-2.5">
-              <div className="text-[10px] font-bold uppercase tracking-wider text-[#64748b] mb-1.5 flex items-center gap-1">
+              <div className="text-[11px] font-bold uppercase tracking-wider text-[#64748b] mb-1.5 flex items-center gap-1">
                 <Globe className="w-3 h-3" /> Concentrated Countries (≥ {thresholds.countryWarning}%)
               </div>
               <div className="flex flex-wrap gap-1.5">
@@ -880,7 +882,7 @@ export const GovernanceRiskView: React.FC<GovernanceRiskViewProps> = ({
                     key={c.code}
                     type="button"
                     onClick={() => setSearchTerm(c.code)}
-                    className="text-[10px] px-2 py-0.5 rounded bg-[#fef3c7] hover:bg-[#fde68a] text-[#b45309] font-semibold transition-colors"
+                    className="text-[11px] px-2 py-0.5 rounded bg-[#fef3c7] hover:bg-[#fde68a] text-[#b45309] font-semibold transition-colors"
                   >
                     {c.code} ({c.count})
                   </button>
@@ -940,7 +942,7 @@ export const GovernanceRiskView: React.FC<GovernanceRiskViewProps> = ({
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse">
             <thead className="bg-[#f8fafc] border-b border-[#dbe2ea]">
-              <tr className="text-[10px] font-bold uppercase tracking-wider text-[#64748b]">
+              <tr className="text-[11px] font-bold uppercase tracking-wider text-[#64748b]">
                 <th className="py-2.5 px-4">Committee / WG</th>
                 <th className="py-2.5 px-3">Risk</th>
                 <th className="py-2.5 px-3">Chairs (CR1)</th>
@@ -960,7 +962,7 @@ export const GovernanceRiskView: React.FC<GovernanceRiskViewProps> = ({
                     <tr key={r.id} onClick={() => setSelectedRow(r)} className="hover:bg-[#f0f7ff] cursor-pointer transition-colors">
                       <td className="py-2.5 px-4">
                         <div className="flex items-center gap-1.5">
-                          <span className={`text-[9px] font-bold px-1.5 py-0.5 rounded uppercase ${r.bodyLevel === 'committee' ? 'bg-[#003764] text-white' : 'bg-[#e0f2fe] text-[#0369a1]'}`}>{r.bodyType}</span>
+                          <span className={`text-[11px] font-bold px-1.5 py-0.5 rounded uppercase ${r.bodyLevel === 'committee' ? 'bg-[#003764] text-white' : 'bg-[#e0f2fe] text-[#0369a1]'}`}>{r.bodyType}</span>
                           <span className="font-bold text-[#003764]">{r.code}</span>
                         </div>
                         <div className="text-[11px] text-[#64748b] truncate max-w-[230px]" title={r.name}>
@@ -970,9 +972,9 @@ export const GovernanceRiskView: React.FC<GovernanceRiskViewProps> = ({
                       <td className="py-2.5 px-3 whitespace-nowrap">
                         <div className="flex items-center gap-2">
                           <span className={`text-sm font-extrabold ${meta.text}`}>{r.riskScore}</span>
-                          <span className={`text-[10px] font-bold px-2 py-0.5 rounded-[4px] border ${meta.bg} ${meta.text} ${meta.border}`}>{meta.label}</span>
+                          <span className={`text-[11px] font-bold px-2 py-0.5 rounded-[4px] border ${meta.bg} ${meta.text} ${meta.border}`}>{meta.label}</span>
                         </div>
-                        <div className="text-[10px] text-[#64748b] mt-0.5">HHI {r.avgHhi}</div>
+                        <div className="text-[11px] text-[#64748b] mt-0.5">HHI {r.avgHhi}</div>
                       </td>
                       <td className="py-2.5 px-3 tabular-nums">{r.chairs.qualified ? `${r.chairs.cr1.toFixed(0)}% (${r.chairs.topActors[0]?.label || ''})` : '—'}</td>
                       <td className="py-2.5 px-3 tabular-nums">{r.rapporteurs.qualified ? `${r.rapporteurs.cr1.toFixed(0)}% (${r.rapporteurs.topActors[0]?.label || ''})` : '—'}</td>
@@ -987,8 +989,8 @@ export const GovernanceRiskView: React.FC<GovernanceRiskViewProps> = ({
                       <td className="py-2.5 px-3 max-w-[220px]">
                         {r.flags.length > 0 ? (
                           <div className="flex flex-wrap gap-1">
-                            {r.flags.slice(0, 2).map((fl) => <span key={fl} className="text-[9.5px] px-1.5 py-0.5 rounded bg-[#f1f5f9] text-[#334155] font-medium">{fl}</span>)}
-                            {r.flags.length > 2 && <span className="text-[9.5px] px-1.5 py-0.5 rounded bg-[#e2e8f0] text-[#475569] font-semibold">+{r.flags.length - 2}</span>}
+                            {r.flags.slice(0, 2).map((fl) => <span key={fl} className="text-[11px] px-1.5 py-0.5 rounded bg-[#f1f5f9] text-[#334155] font-medium">{fl}</span>)}
+                            {r.flags.length > 2 && <span className="text-[11px] px-1.5 py-0.5 rounded bg-[#e2e8f0] text-[#475569] font-semibold">+{r.flags.length - 2}</span>}
                           </div>
                         ) : (
                           <span className="text-[11px] text-[#16a34a] inline-flex items-center gap-1 font-medium"><ShieldCheck className="w-3 h-3" /> No alerts</span>
@@ -1021,14 +1023,14 @@ export const GovernanceRiskView: React.FC<GovernanceRiskViewProps> = ({
 
       {/* Detail Modal */}
       {selectedRow && (
-        <div className="fixed inset-0 z-50 bg-[#003764]/45 backdrop-blur-[1px] flex items-center justify-center p-4" onClick={() => setSelectedRow(null)}>
-          <div className="bg-white rounded-[10px] border border-[#dbe2ea] shadow-2xl max-w-4xl w-full max-h-[85vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
+        <div className={modalOverlayClass} style={modalOverlayStyle} onClick={() => setSelectedRow(null)}>
+          <div className="bg-white rounded-[10px] border border-[#dbe2ea] shadow-2xl max-w-4xl w-full max-h-[680px] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
             <div className="sticky top-0 bg-[#003764] text-white px-5 py-4 flex items-start justify-between gap-3 rounded-t-[10px]">
               <div>
                 <div className="flex items-center gap-2">
-                  <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-white/15 uppercase">{selectedRow.bodyType}</span>
+                  <span className="text-[11px] font-bold px-2 py-0.5 rounded bg-white/15 uppercase">{selectedRow.bodyType}</span>
                   <h3 className="text-lg font-extrabold">{selectedRow.code}</h3>
-                  <span className={`text-[10px] font-bold px-2 py-0.5 rounded ${RISK_META[selectedRow.riskLevel].bg} ${RISK_META[selectedRow.riskLevel].text}`}>
+                  <span className={`text-[11px] font-bold px-2 py-0.5 rounded ${RISK_META[selectedRow.riskLevel].bg} ${RISK_META[selectedRow.riskLevel].text}`}>
                     {RISK_META[selectedRow.riskLevel].label} · {selectedRow.riskScore}/100
                   </span>
                 </div>
@@ -1046,7 +1048,7 @@ export const GovernanceRiskView: React.FC<GovernanceRiskViewProps> = ({
                   <div key={dim.key} className="border border-[#dbe2ea] rounded-[8px] p-3 bg-[#f8fafc]">
                     <div className="flex items-center justify-between mb-2">
                       <span className="text-xs font-bold text-[#003764]">{dim.label}</span>
-                      <span className="text-[10px] font-semibold text-slate-500">n={dim.total} · HHI {dim.hhi}</span>
+                      <span className="text-[11px] font-semibold text-slate-500">n={dim.total} · HHI {dim.hhi}</span>
                     </div>
                     {dim.topActors.length === 0 ? (
                       <div className="text-[11px] text-slate-400">No qualified records.</div>

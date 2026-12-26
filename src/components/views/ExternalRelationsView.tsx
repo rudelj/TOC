@@ -216,7 +216,7 @@ export const ExternalRelationsView: React.FC<ExternalRelationsViewProps> = ({ kp
                     <tr key={ls.id} className="hover:bg-slate-50/80 transition-colors">
                       <td className="py-3 px-4">
                         <span
-                          className={`inline-flex items-center space-x-1 px-2 py-0.5 rounded text-[10px] font-bold ${
+                          className={`inline-flex items-center space-x-1 px-2 py-0.5 rounded text-[11px] font-bold ${
                             ls.direction === 'IN'
                               ? 'bg-purple-100 text-purple-800'
                               : 'bg-blue-100 text-blue-800'
@@ -238,14 +238,14 @@ export const ExternalRelationsView: React.FC<ExternalRelationsViewProps> = ({ kp
                       <td className="py-3 px-4">
                         <div className="font-semibold text-slate-900 font-mono text-[11px]">{ls.code || ls.id}</div>
                         {ls.meetingName && (
-                          <div className="text-[10px] text-slate-500">{ls.meetingName}</div>
+                          <div className="text-[11px] text-slate-500">{ls.meetingName}</div>
                         )}
                       </td>
                       <td className="py-3 px-4 text-slate-600 whitespace-nowrap">{ls.date}</td>
                       <td className="py-3 px-4 font-bold text-slate-900 whitespace-nowrap">{ls.partnerOrganization}</td>
                       <td className="py-3 px-4 text-slate-800 max-w-md">{ls.subject}</td>
                       <td className="py-3 px-4 text-center whitespace-nowrap">
-                        <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold ${statusBadgeClass}`}>
+                        <span className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold ${statusBadgeClass}`}>
                           {ls.status}
                         </span>
                       </td>

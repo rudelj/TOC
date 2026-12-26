@@ -504,14 +504,14 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
                   </div>
                   <div>
                     <div className="text-xs font-bold text-slate-900">{c.name}</div>
-                    <div className="text-[10px] text-slate-500">{c.acronym}</div>
+                    <div className="text-[11px] text-slate-500">{c.acronym}</div>
                   </div>
                 </div>
                 <div className="text-right">
                   <div className="text-xs font-bold text-slate-900">
                     {c.contributionsCount} contributions
                   </div>
-                  <div className="text-[10px] font-medium text-blue-600">{c.percentageOfTotal}% share</div>
+                  <div className="text-[11px] font-medium text-blue-600">{c.percentageOfTotal}% share</div>
                 </div>
               </div>
             ))}
@@ -661,7 +661,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
                         </td>
                         <td>
                           <span
-                            className={`px-2 py-0.5 rounded text-[10px] font-bold border ${
+                            className={`px-2 py-0.5 rounded text-[11px] font-bold border ${
                               row.kind === 'wg'
                                 ? 'bg-[#eff6ff] text-[#1d4ed8] border-[#bfdbfe]'
                                 : row.type === 'ISG'

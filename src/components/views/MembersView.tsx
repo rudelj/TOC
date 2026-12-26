@@ -183,9 +183,9 @@ export const MembersView: React.FC<MembersViewProps> = ({ kpis, filter }) => {
                   >
                     <div>
                       <div className="font-bold text-emerald-950">{m.name}</div>
-                      <div className="text-[10px] text-emerald-700">Joined on {m.joinedDate}</div>
+                      <div className="text-[11px] text-emerald-700">Joined on {m.joinedDate}</div>
                     </div>
-                    <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-emerald-200 text-emerald-800">
+                    <span className="text-[11px] font-bold px-1.5 py-0.5 rounded bg-emerald-200 text-emerald-800">
                       {m.country}
                     </span>
                   </div>
@@ -209,9 +209,9 @@ export const MembersView: React.FC<MembersViewProps> = ({ kpis, filter }) => {
                   >
                     <div>
                       <div className="font-bold text-rose-950">{m.name}</div>
-                      <div className="text-[10px] text-rose-700">Left on {m.leftDate}</div>
+                      <div className="text-[11px] text-rose-700">Left on {m.leftDate}</div>
                     </div>
-                    <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-rose-200 text-rose-800">
+                    <span className="text-[11px] font-bold px-1.5 py-0.5 rounded bg-rose-200 text-rose-800">
                       {m.country}
                     </span>
                   </div>

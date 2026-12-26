@@ -309,13 +309,13 @@ European Telecommunications Standards Institute (ETSI)
                 <div>
                   <div className="flex items-start justify-between">
                     <div>
-                      <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                      <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
                         {committeeName} • {official.role.replace('_', ' ')}
                       </span>
                       <h4 className="text-sm font-bold text-slate-900 mt-0.5">{official.name}</h4>
                       <p className="text-xs text-slate-600">{official.organization}</p>
                     </div>
-                    <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${badgeBg}`}>
+                    <span className={`text-[11px] font-bold px-2 py-0.5 rounded-full ${badgeBg}`}>
                       {alertLevel === 'expired'
                         ? 'Expired'
                         : alertLevel === 'critical'
@@ -512,7 +512,7 @@ European Telecommunications Standards Institute (ETSI)
                     <td className="py-3 px-4 font-bold text-slate-900">{off.name}</td>
                     <td className="py-3 px-4 font-medium text-slate-700">{off.committeeId}</td>
                     <td className="py-3 px-4">
-                      <span className="font-semibold px-2 py-0.5 rounded text-[10px] bg-blue-100 text-blue-800">
+                      <span className="font-semibold px-2 py-0.5 rounded text-[11px] bg-blue-100 text-blue-800">
                         {off.role.replace('_', ' ')}
                       </span>
                     </td>
@@ -522,7 +522,7 @@ European Telecommunications Standards Institute (ETSI)
                     <td className="py-3 px-4 text-slate-500 font-mono text-[11px]">{off.email}</td>
                     <td className="py-3 px-4 text-center">
                       <span
-                        className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                        className={`px-2 py-0.5 rounded-full text-[11px] font-bold ${
                           alertInfo?.alertLevel === 'expired'
                             ? 'bg-rose-100 text-rose-800'
                             : alertInfo?.alertLevel === 'critical'
