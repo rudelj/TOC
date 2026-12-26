@@ -106,6 +106,23 @@ European Telecommunications Standards Institute (ETSI)
     // Trigger local Outlook via mailto protocol
     const mailtoUri = `mailto:${encodeURIComponent(committeeMailingList)}?cc=${encodeURIComponent(official.email)}&subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
 
+    const isEmbedded = new URLSearchParams(window.location.search).get('embedded') === '1';
+    if (isEmbedded && window.parent && window.parent !== window) {
+      window.parent.postMessage(
+        {
+          type: 'toc:openDraftModal',
+          roleLabel,
+          committeeName,
+          to: committeeMailingList,
+          subject,
+          body,
+          mailtoUrl: mailtoUri
+        },
+        '*'
+      );
+      return;
+    }
+
     setActiveDraftModal({
       official,
       committeeName,
