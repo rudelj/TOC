@@ -122,12 +122,21 @@ export const MeetingsView: React.FC<MeetingsViewProps> = ({
         <KpiCard
           title="Turnout & Participants"
           value={meetings.totalParticipants}
-          subtitle={`${meetings.totalDelegates} registered delegates`}
+          subtitle={
+            meetings.totalDelegates > 0
+              ? `${meetings.totalDelegates} registered delegates (meetings with registration data)`
+              : 'No registered delegate data recorded'
+          }
           icon={Users}
           color="green"
           badge={{
-            text: `${meetings.participationRatio}% Turnout Ratio`,
-            variant: meetings.participationRatio >= 75 ? 'success' : 'warning'
+            text: meetings.totalDelegates > 0 ? `${meetings.participationRatio}% Turnout Ratio` : 'Turnout N/A',
+            variant:
+              meetings.totalDelegates === 0
+                ? 'info'
+                : meetings.participationRatio >= 75
+                ? 'success'
+                : 'warning'
           }}
         />
 
@@ -393,9 +402,10 @@ export const MeetingsView: React.FC<MeetingsViewProps> = ({
                 </tr>
               ) : (
                 filteredList.slice((currentPage - 1) * pageSize, currentPage * pageSize).map((m) => {
-                  const turnout = m.delegatesRegistered > 0
-                    ? Math.round((m.participantsCount / m.delegatesRegistered) * 100)
-                    : 0;
+                  const hasRegistered = m.delegatesRegistered !== null && m.delegatesRegistered > 0;
+                  const turnout = hasRegistered
+                    ? Math.round((m.participantsCount / (m.delegatesRegistered as number)) * 100)
+                    : null;
                   const addressedRate = m.contributionsSubmitted > 0
                     ? Math.round((m.contributionsAddressed / m.contributionsSubmitted) * 100)
                     : 0;
@@ -440,20 +450,31 @@ export const MeetingsView: React.FC<MeetingsViewProps> = ({
                         <span className="font-medium text-slate-700">{m.bodyType}</span>
                       </td>
                       <td className="py-3 px-4 text-right font-medium text-slate-900">
-                        {m.participantsCount} / {m.delegatesRegistered}
+                        {hasRegistered
+                          ? `${m.participantsCount} / ${m.delegatesRegistered}`
+                          : `${m.participantsCount} / —`}
                       </td>
                       <td className="py-3 px-4 text-center">
-                        <span
-                          className={`font-bold ${
-                            turnout >= 80
-                              ? 'text-emerald-700'
-                              : turnout >= 65
-                              ? 'text-amber-700'
-                              : 'text-rose-700'
-                          }`}
-                        >
-                          {turnout}%
-                        </span>
+                        {turnout === null ? (
+                          <span
+                            className="text-slate-400 font-medium cursor-help"
+                            title="No invited/registered delegate count (INVITED_NUMB) recorded in DSDB for this meeting."
+                          >
+                            —
+                          </span>
+                        ) : (
+                          <span
+                            className={`font-bold ${
+                              turnout >= 80
+                                ? 'text-emerald-700'
+                                : turnout >= 65
+                                ? 'text-amber-700'
+                                : 'text-rose-700'
+                            }`}
+                          >
+                            {turnout}%
+                          </span>
+                        )}
                       </td>
                       <td className="py-3 px-4 text-right font-semibold text-slate-900">
                         {m.contributionsSubmitted}

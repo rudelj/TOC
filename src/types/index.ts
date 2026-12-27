@@ -39,7 +39,7 @@ export interface Meeting {
   locationType: MeetingLocationType;
   bodyType: MeetingBodyType;
   participantsCount: number;
-  delegatesRegistered: number;
+  delegatesRegistered: number | null;
   contributionsSubmitted: number; // excluding revised & withdrawn
   contributionsRevised: number;
   contributionsWithdrawn: number;

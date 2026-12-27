@@ -180,7 +180,7 @@ export function computeTocNotifications(
         badgeLabel: isUpcoming ? 'UPCOMING MEETING' : 'FOLLOWED MEETING',
         badgeVariant: 'followed_meeting',
         description: `${isUpcoming ? 'Scheduled' : 'Held'} on ${m.date} • ${m.plenaryType === 'PL' ? 'Plenary' : 'Ad-hoc'} (${m.locationType.toUpperCase()})`,
-        meta: `${m.participantsCount} ${m.participantsCount === 1 ? 'participant' : 'participants'} / ${m.delegatesRegistered} registered • ${m.contributionsSubmitted} contributions`,
+        meta: `${m.participantsCount} ${m.participantsCount === 1 ? 'participant' : 'participants'} / ${m.delegatesRegistered && m.delegatesRegistered > 0 ? `${m.delegatesRegistered} registered` : 'registered N/A'} • ${m.contributionsSubmitted} contributions`,
         timestamp: m.date,
         sortDate: parseTsMs(m.date),
         navigateTab: 'meetings'
@@ -188,10 +188,10 @@ export function computeTocNotifications(
 
       // Meeting status / contributions activity in Changes & Governance tab
       if (m.contributionsSubmitted > 0 || m.participantsCount > 0) {
-        const turnout =
-          m.delegatesRegistered > 0
-            ? Math.round((m.participantsCount / m.delegatesRegistered) * 100)
-            : 0;
+        const turnoutText =
+          m.delegatesRegistered && m.delegatesRegistered > 0
+            ? ` • ${Math.round((m.participantsCount / m.delegatesRegistered) * 100)}% turnout`
+            : '';
         dataChangeItems.push({
           id: `mtg-act-${m.id}`,
           tab: 'datachanges',
@@ -201,7 +201,7 @@ export function computeTocNotifications(
           title: m.name,
           badgeLabel: 'MEETING STATS',
           badgeVariant: 'meeting_activity',
-          description: `${m.contributionsSubmitted} net contributions (${m.contributionsAddressed} addressed) • ${turnout}% turnout`,
+          description: `${m.contributionsSubmitted} net contributions (${m.contributionsAddressed} addressed)${turnoutText}`,
           meta: `Date: ${m.date} • Format: ${m.locationType.toUpperCase()}`,
           timestamp: m.date,
           sortDate: parseTsMs(m.date),

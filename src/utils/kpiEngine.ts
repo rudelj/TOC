@@ -243,6 +243,7 @@ export function computeDashboardKPIs(
   let tcCount = 0;
   let totalParticipants = 0;
   let totalDelegates = 0;
+  let participantsWithInvited = 0;
   let contributionsSubmitted = 0;
   let contributionsRevised = 0;
   let contributionsWithdrawn = 0;
@@ -260,7 +261,10 @@ export function computeDashboardKPIs(
     else tcCount++;
 
     totalParticipants += m.participantsCount;
-    totalDelegates += m.delegatesRegistered;
+    if (m.delegatesRegistered !== null && m.delegatesRegistered > 0) {
+      totalDelegates += m.delegatesRegistered;
+      participantsWithInvited += m.participantsCount;
+    }
     contributionsSubmitted += m.contributionsSubmitted;
     contributionsRevised += m.contributionsRevised;
     contributionsWithdrawn += m.contributionsWithdrawn;
@@ -268,7 +272,7 @@ export function computeDashboardKPIs(
   });
 
   const participationRatio = totalDelegates > 0
-    ? Math.round((totalParticipants / totalDelegates) * 100)
+    ? Math.round((participantsWithInvited / totalDelegates) * 100)
     : 0;
 
   const addressedRatio = contributionsSubmitted > 0
