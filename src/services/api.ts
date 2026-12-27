@@ -72,6 +72,29 @@ export interface ListservActivityResponse {
 
 let _listservMemCache: { ts: number; data: ListservActivityResponse } | null = null;
 
+async function fetchWithRetry(url: string, init?: RequestInit): Promise<Response> {
+  const delays = [600, 1400, 2500];
+  let lastErr: unknown = null;
+  for (let attempt = 0; attempt <= delays.length; attempt++) {
+    try {
+      const res = await fetch(url, init);
+      if ((res.status === 502 || res.status === 503 || res.status === 504) && attempt < delays.length) {
+        await new Promise((r) => setTimeout(r, delays[attempt]));
+        continue;
+      }
+      return res;
+    } catch (err) {
+      lastErr = err;
+      if (attempt < delays.length) {
+        await new Promise((r) => setTimeout(r, delays[attempt]));
+        continue;
+      }
+      throw err;
+    }
+  }
+  throw lastErr instanceof Error ? lastErr : new Error('Network request failed');
+}
+
 export async function fetchListservActivity(): Promise<ListservActivityResponse | null> {
   if (_listservMemCache && Date.now() - _listservMemCache.ts < CLIENT_CACHE_TTL_MS) {
     return _listservMemCache.data;
@@ -80,7 +103,7 @@ export async function fetchListservActivity(): Promise<ListservActivityResponse 
     ? '/ds/api/listserv/activity'
     : '/api/listserv/activity';
   try {
-    const res = await fetch(url, { method: 'GET', credentials: 'omit' });
+    const res = await fetchWithRetry(url, { method: 'GET', credentials: 'omit' });
     if (!res.ok) return _listservMemCache ? _listservMemCache.data : null;
     const data: ListservActivityResponse = await res.json();
     _listservMemCache = { ts: Date.now(), data };
@@ -130,7 +153,7 @@ export async function fetchContributionsByYear(
     });
     if (committeeId && committeeId !== 'ALL') params.set('committee_id', committeeId);
     if (category && category !== 'ALL') params.set('category', category);
-    const res = await fetch(`${API_BASE_URL}/contributions-by-year?${params.toString()}`, {
+    const res = await fetchWithRetry(`${API_BASE_URL}/contributions-by-year?${params.toString()}`, {
       method: 'GET',
       credentials: 'omit'
     });
@@ -162,7 +185,7 @@ export async function fetchMeetingsByYear(
     });
     if (committeeId && committeeId !== 'ALL') params.set('committee_id', committeeId);
     if (category && category !== 'ALL') params.set('category', category);
-    const res = await fetch(`${API_BASE_URL}/meetings-by-year?${params.toString()}`, {
+    const res = await fetchWithRetry(`${API_BASE_URL}/meetings-by-year?${params.toString()}`, {
       method: 'GET',
       credentials: 'omit'
     });
@@ -189,7 +212,7 @@ export async function fetchLiveDatabaseData(
   }
   try {
     const refreshParam = refresh ? '&refresh=1' : '';
-    const res = await fetch(`${API_BASE_URL}/data?year=${year}${refreshParam}`, {
+    const res = await fetchWithRetry(`${API_BASE_URL}/data?year=${year}${refreshParam}`, {
       method: 'GET',
       credentials: 'omit'
     });
