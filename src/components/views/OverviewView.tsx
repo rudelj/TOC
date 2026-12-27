@@ -16,8 +16,10 @@ import {
   ShieldCheck,
   Bookmark,
   Search,
-  Users
+  Users,
+  Mail
 } from 'lucide-react';
+import { fetchListservActivity, ListservActivityResponse, ListservTbActivity } from '../../services/api';
 import {
   ResponsiveContainer,
   ComposedChart,
@@ -58,6 +60,10 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
   onToggleFollowWg
 }) => {
   const [dirSearch, setDirSearch] = useState('');
+  const [listservData, setListservData] = useState<ListservActivityResponse | null>(null);
+  useEffect(() => {
+    fetchListservActivity().then((d) => { if (d) setListservData(d); });
+  }, []);
   const [dirType, setDirType] = useState<'ALL' | 'TC' | 'ISG' | 'SDG' | 'WG' | 'OTHER' | 'FOLLOWING'>('ALL');
   const [dirPage, setDirPage] = useState(1);
   const dirPageSize = 50;
@@ -311,6 +317,109 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
           }}
         />
       </div>
+
+      {/* Mailing List Activity Panel (LISTSERV_DB) */}
+      {listservData && (() => {
+        const stripKey = (s: string) => s.toUpperCase().replace(/^(TC|ISG|SC|SDG|WG|TB)\s+/i, '').trim();
+        const selKey = selectedCommitteeObj ? stripKey(selectedCommitteeObj.code) : '';
+        const scopedTb: ListservTbActivity | null = selKey
+          ? (listservData.by_key?.[selKey] || listservData.by_key?.[selKey.split(/[\s_/()-]+/)[0]] || null)
+          : null;
+        const allTbs = listservData.tbs || Object.values(listservData.by_key || {});
+        const topActive = [...allTbs].sort((a, b) => b.total_emails_ytd - a.total_emails_ytd).slice(0, 6);
+        const watchTbs = [...allTbs].filter((t) => t.health === 'Declining' || t.health === 'Dormant')
+          .sort((a, b) => (a.yoy_pct ?? -999) - (b.yoy_pct ?? -999)).slice(0, 6);
+        const s = listservData.summary;
+        const badgeCls = (h: string) =>
+          h === 'Active'
+            ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+            : h === 'Declining'
+              ? 'bg-amber-50 text-amber-700 border-amber-200'
+              : 'bg-rose-50 text-rose-700 border-rose-200';
+        return (
+          <div className="bg-white rounded-[8px] border border-[#dbe2ea] p-4 shadow-[0_1px_2px_rgba(0,0,0,0.04)]">
+            <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+              <div className="flex items-center gap-2">
+                <Mail className="w-4 h-4 text-[#0066b2]" />
+                <h3 className="text-sm font-bold text-[#003764]">
+                  Mailing List Activity ({listservData.year})
+                  {scopedTb ? ` — ${scopedTb.tb_key1}` : ''}
+                </h3>
+                <span className="text-[11px] px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 font-semibold border border-slate-200">
+                  {listservData.mode === 'SNAPSHOT' ? `Snapshot ${listservData.snapshot_date || ''}` : 'Live LISTSERV_DB'}
+                </span>
+              </div>
+              <div className="flex flex-wrap items-center gap-2 text-[11px] font-semibold">
+                <span className="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">Active: {s.active_tbs}</span>
+                <span className="px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200">Declining: {s.declining_tbs}</span>
+                <span className="px-2 py-0.5 rounded-full bg-rose-50 text-rose-700 border border-rose-200">Dormant: {s.dormant_tbs}</span>
+              </div>
+            </div>
+
+            {scopedTb ? (
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
+                <div className="bg-[#f8fafc] border border-[#e2e8f0] rounded-[6px] p-3">
+                  <div className="text-[11px] text-[#64748b] font-semibold uppercase">Emails ({listservData.year})</div>
+                  <div className="text-xl font-extrabold text-[#003764] tabular-nums mt-0.5">{scopedTb.total_emails_ytd.toLocaleString()}</div>
+                  <div className="text-[11px] text-[#64748b]">vs {scopedTb.total_emails_prev_year.toLocaleString()} in {listservData.prev_year}</div>
+                </div>
+                <div className="bg-[#f8fafc] border border-[#e2e8f0] rounded-[6px] p-3">
+                  <div className="text-[11px] text-[#64748b] font-semibold uppercase">YoY Trend</div>
+                  <div className={`text-xl font-extrabold tabular-nums mt-0.5 ${(scopedTb.yoy_pct ?? 0) < -30 ? 'text-rose-600' : (scopedTb.yoy_pct ?? 0) > 0 ? 'text-emerald-600' : 'text-slate-700'}`}>
+                    {scopedTb.yoy_pct !== null ? `${scopedTb.yoy_pct > 0 ? '+' : ''}${scopedTb.yoy_pct}%` : 'new'}
+                  </div>
+                  <div className="mt-0.5"><span className={`text-[11px] font-bold px-2 py-0.5 rounded-full border ${badgeCls(scopedTb.health)}`}>{scopedTb.health}</span></div>
+                </div>
+                <div className="bg-[#f8fafc] border border-[#e2e8f0] rounded-[6px] p-3">
+                  <div className="text-[11px] text-[#64748b] font-semibold uppercase">Subscribers</div>
+                  <div className="text-xl font-extrabold text-[#0f172a] tabular-nums mt-0.5">{scopedTb.total_subscribers.toLocaleString()}</div>
+                  <div className="text-[11px] text-[#64748b]">{scopedTb.lists_count} list(s) · {scopedTb.emails_per_subscriber} msg/sub</div>
+                </div>
+                <div className="bg-[#f8fafc] border border-[#e2e8f0] rounded-[6px] p-3">
+                  <div className="text-[11px] text-[#64748b] font-semibold uppercase">Last Post</div>
+                  <div className="text-base font-extrabold text-[#0f172a] tabular-nums mt-1">{scopedTb.last_email_at ? scopedTb.last_email_at.slice(0, 10) : 'Never'}</div>
+                  <div className="text-[11px] text-[#64748b]">{scopedTb.days_since_last_email !== null ? `${scopedTb.days_since_last_email} day(s) ago` : '—'}</div>
+                </div>
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 text-xs">
+                <div className="bg-[#f8fafc] border border-[#e2e8f0] rounded-[6px] p-3 flex flex-col justify-center">
+                  <div className="text-[11px] text-[#64748b] font-semibold uppercase">Total Emails Sent ({listservData.year})</div>
+                  <div className="text-2xl font-extrabold text-[#003764] tabular-nums mt-1">{s.total_emails_ytd.toLocaleString()}</div>
+                  <div className="text-[11px] text-[#64748b] mt-1">
+                    vs {s.total_emails_prev_year.toLocaleString()} in {listservData.prev_year} ·{' '}
+                    <span className={`font-bold ${(s.yoy_pct ?? 0) >= 0 ? 'text-emerald-700' : 'text-amber-700'}`}>
+                      {s.yoy_pct !== null ? `${s.yoy_pct > 0 ? '+' : ''}${s.yoy_pct}% YoY` : '—'}
+                    </span>
+                  </div>
+                  <div className="text-[11px] text-[#64748b] mt-1">{s.total_tbs} Technical Bodies covered</div>
+                </div>
+                <div>
+                  <div className="text-[11px] font-bold uppercase text-[#64748b] mb-1.5">Most Active Technical Bodies</div>
+                  <div className="flex flex-wrap gap-1.5">
+                    {topActive.map((t) => (
+                      <span key={t.tb_key1} className="inline-flex items-center gap-1 px-2 py-1 rounded-[6px] border bg-emerald-50 border-emerald-200 text-emerald-800 text-[11px] font-semibold tabular-nums">
+                        <strong>{t.tb_key1}</strong> {t.total_emails_ytd.toLocaleString()}
+                        <span className="opacity-75">({t.yoy_pct !== null ? `${t.yoy_pct > 0 ? '+' : ''}${t.yoy_pct}%` : 'new'})</span>
+                      </span>
+                    ))}
+                  </div>
+                </div>
+                <div>
+                  <div className="text-[11px] font-bold uppercase text-[#64748b] mb-1.5">Declining / Dormant (Churn Watch)</div>
+                  <div className="flex flex-wrap gap-1.5">
+                    {watchTbs.length > 0 ? watchTbs.map((t) => (
+                      <span key={t.tb_key1} className={`inline-flex items-center gap-1 px-2 py-1 rounded-[6px] border text-[11px] font-semibold tabular-nums ${badgeCls(t.health)}`}>
+                        <strong>{t.tb_key1}</strong> {t.health === 'Dormant' ? `Dormant${t.days_since_last_email !== null ? ` · ${t.days_since_last_email}d` : ''}` : `${t.yoy_pct}%`}
+                      </span>
+                    )) : <span className="text-[11px] text-[#94a3b8]">No declining or dormant TBs.</span>}
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
+        );
+      })()}
 
       {/* Critical Action Alerts Banner (if any) */}
       {(kpis.officials.urgentCandidatureNeededCount > 0 ||

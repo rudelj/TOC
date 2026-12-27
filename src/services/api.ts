@@ -39,6 +39,8 @@ export interface ListservTbActivity {
 export interface ListservActivityResponse {
   year: number;
   prev_year: number;
+  mode?: string;
+  snapshot_date?: string;
   summary: {
     total_tbs: number;
     total_lists: number;
@@ -49,6 +51,7 @@ export interface ListservActivityResponse {
     declining_tbs: number;
     dormant_tbs: number;
   };
+  tbs?: ListservTbActivity[];
   by_key: Record<string, ListservTbActivity>;
 }
 
