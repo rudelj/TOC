@@ -515,7 +515,25 @@ export const DeliveryRadarView: React.FC<DeliveryRadarViewProps> = ({
 
   const selectedComm = committees.find((c) => c.id === filter.committeeId);
   const isSdgScope = filter.groupCategory === 'SDG' || selectedComm?.type === 'SDG';
-  if (summary.items.length === 0 && isSdgScope) {
+  const isScScope =
+    (filter.groupCategory as string) === 'SC_TB' ||
+    (filter.groupCategory as string) === 'SC' ||
+    (filter.groupCategory as string) === 'TB' ||
+    selectedComm?.type === 'SC' ||
+    selectedComm?.type === 'TB';
+  if (summary.items.length === 0) {
+    const emptyTitle = isSdgScope
+      ? 'No WPM Work Items for Software Development Groups (SDGs)'
+      : isScScope
+        ? 'No WPM Work Items for Special Committees (SC & TB)'
+        : selectedComm
+          ? `No WPM Work Items for ${selectedComm.code}`
+          : 'No WPM Work Items in Current Scope';
+    const emptyBody = isSdgScope
+      ? `Delivery Radar tracks slippage risk on normative Work Programme (WPM) deliverables (EN, TS, TR, GS, GR). ETSI SDGs${selectedComm ? ` (${selectedComm.code})` : ' (OCF, OOP, OSL, OSM, TFS)'} deliver open-source software releases instead of normative Work Items.`
+      : isScScope
+        ? `Delivery Radar tracks slippage risk on normative Work Programme (WPM) deliverables (EN, TS, TR, GS, GR). Special Committees${selectedComm ? ` (${selectedComm.code})` : ' (E3MAG, FC, IPR, OCG)'} focus on governance, finance, IPR and coordination rather than normative Work Items.`
+        : `Delivery Radar tracks slippage risk on normative Work Programme (WPM) deliverables (EN, TS, TR, GS, GR). No active Work Items match the current filter.`;
     return (
       <div className="space-y-5">
         <div className="bg-white border border-[#dbe2ea] border-l-4 border-l-[#0066b2] rounded-[8px] p-6 shadow-[0_1px_2px_rgba(0,0,0,0.04)]">
@@ -525,12 +543,10 @@ export const DeliveryRadarView: React.FC<DeliveryRadarViewProps> = ({
             </div>
             <div className="flex-1">
               <h2 className="text-[1.05rem] font-extrabold text-[#003764]">
-                No WPM Work Items for Software Development Groups (SDGs)
+                {emptyTitle}
               </h2>
               <p className="text-[0.82rem] text-[#475569] mt-1 max-w-3xl leading-relaxed">
-                <strong>Delivery Radar</strong> tracks slippage risk on normative Work Programme (WPM) deliverables
-                (EN, TS, TR, GS, GR). ETSI SDGs{selectedComm ? ` (${selectedComm.code})` : ' (OCF, OOP, OSL, OSM, TFS)'}{' '}
-                deliver open-source software releases instead of normative Work Items — so there are no WPM items to score here.
+                {emptyBody}
               </p>
 
               {onNavigateTab && (
@@ -589,7 +605,7 @@ export const DeliveryRadarView: React.FC<DeliveryRadarViewProps> = ({
                     onClick={() => onNavigateTab('overview')}
                     className="ds-btn ds-btn-default"
                   >
-                    Open SDG Overview
+                    Open Overview
                   </button>
                 </div>
               )}
