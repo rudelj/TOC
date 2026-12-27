@@ -19,17 +19,19 @@ import {
   Users,
   Mail
 } from 'lucide-react';
-import { fetchListservActivity, ListservActivityResponse, ListservTbActivity } from '../../services/api';
+import { fetchListservActivity, fetchContributionsByYear, ListservActivityResponse, ListservTbActivity, MeetingsByYearPoint } from '../../services/api';
 import {
   ResponsiveContainer,
   ComposedChart,
+  BarChart,
   Bar,
   XAxis,
   YAxis,
   Tooltip,
   Legend,
   CartesianGrid,
-  Line
+  Line,
+  LabelList
 } from 'recharts';
 
 interface OverviewViewProps {
@@ -61,9 +63,15 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
 }) => {
   const [dirSearch, setDirSearch] = useState('');
   const [listservData, setListservData] = useState<ListservActivityResponse | null>(null);
+  const [contribsByYear, setContribsByYear] = useState<MeetingsByYearPoint[] | null>(null);
   useEffect(() => {
     fetchListservActivity().then((d) => { if (d) setListservData(d); });
   }, []);
+  useEffect(() => {
+    fetchContributionsByYear(filter.year || 2026, 10, filter.committeeId, filter.groupCategory).then((d) => {
+      if (d) setContribsByYear(d);
+    });
+  }, [filter.year, filter.committeeId, filter.groupCategory]);
   const [dirType, setDirType] = useState<'ALL' | 'TC' | 'ISG' | 'SDG' | 'WG' | 'OTHER' | 'FOLLOWING'>('ALL');
   const [dirPage, setDirPage] = useState(1);
   const dirPageSize = 50;
@@ -420,6 +428,52 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
           </div>
         );
       })()}
+
+      {/* Contributions per Year (Last 10 Years) */}
+      <div className="bg-white rounded-[8px] border border-[#dbe2ea] p-4 shadow-[0_1px_2px_rgba(0,0,0,0.04)]">
+        <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <div>
+            <h3 className="text-sm font-bold text-[#003764]">
+              Contributions per Year (Last 10 Years — {(filter.year || 2026) - 9}–{filter.year || 2026})
+            </h3>
+            <p className="text-[11px] text-[#64748b]">
+              Live aggregation from NGPPDB.dbo.ViewContribution (excluding 3GPP)
+            </p>
+          </div>
+          {contribsByYear && (
+            <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-[#eff6ff] text-[#003764] border border-[#bfdbfe] tabular-nums">
+              10Y Total: {contribsByYear.reduce((s, p) => s + p.count, 0).toLocaleString()}
+            </span>
+          )}
+        </div>
+        {contribsByYear ? (
+          <div className="h-[240px]">
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart data={contribsByYear} margin={{ top: 22, right: 16, left: 4, bottom: 4 }}>
+                <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
+                <XAxis dataKey="year" tick={{ fontSize: 11, fill: '#475569' }} />
+                <YAxis tick={{ fontSize: 11, fill: '#64748b' }} width={52} />
+                <Tooltip
+                  formatter={(v: number) => [v.toLocaleString(), 'Contributions']}
+                  contentStyle={{ borderRadius: 6, borderColor: '#cbd5e1', fontSize: 12 }}
+                />
+                <Bar dataKey="count" name="Contributions" fill="#0066b2" radius={[4, 4, 0, 0]}>
+                  <LabelList
+                    dataKey="count"
+                    position="top"
+                    formatter={(v: number) => v.toLocaleString()}
+                    style={{ fontSize: 11, fill: '#003764', fontWeight: 700 }}
+                  />
+                </Bar>
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
+        ) : (
+          <div className="h-[180px] flex items-center justify-center text-xs text-[#64748b]">
+            Loading 10-year contributions trend…
+          </div>
+        )}
+      </div>
 
       {/* Critical Action Alerts Banner (if any) */}
       {(kpis.officials.urgentCandidatureNeededCount > 0 ||

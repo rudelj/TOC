@@ -95,6 +95,40 @@ const _meetingsByYearMemCache = new Map<string, { ts: number; data: MeetingsByYe
 const _bundleMemCache = new Map<string, { ts: number; data: LiveBundleResponse }>();
 const CLIENT_CACHE_TTL_MS = 5 * 60 * 1000;
 
+const _contributionsByYearMemCache = new Map<string, { ts: number; data: MeetingsByYearPoint[] }>();
+
+export async function fetchContributionsByYear(
+  endYear: number = 2026,
+  years: number = 10,
+  committeeId: string = 'ALL',
+  category: string = 'ALL'
+): Promise<MeetingsByYearPoint[] | null> {
+  const key = `${endYear}_${years}_${committeeId}_${category}`;
+  const cached = _contributionsByYearMemCache.get(key);
+  if (cached && Date.now() - cached.ts < CLIENT_CACHE_TTL_MS) {
+    return cached.data;
+  }
+  try {
+    const params = new URLSearchParams({
+      end_year: String(endYear),
+      years: String(years)
+    });
+    if (committeeId && committeeId !== 'ALL') params.set('committee_id', committeeId);
+    if (category && category !== 'ALL') params.set('category', category);
+    const res = await fetch(`${API_BASE_URL}/contributions-by-year?${params.toString()}`, {
+      method: 'GET',
+      credentials: 'omit'
+    });
+    if (!res.ok) return cached ? cached.data : null;
+    const data: MeetingsByYearPoint[] = await res.json();
+    _contributionsByYearMemCache.set(key, { ts: Date.now(), data });
+    return data;
+  } catch (err) {
+    console.warn('Contributions-by-year endpoint unreachable:', err);
+    return cached ? cached.data : null;
+  }
+}
+
 export async function fetchMeetingsByYear(
   endYear: number = 2026,
   years: number = 10,
