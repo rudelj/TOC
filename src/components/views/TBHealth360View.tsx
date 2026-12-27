@@ -219,8 +219,12 @@ export const TBHealth360View: React.FC<TBHealth360ViewProps> = ({
           ? clamp(mtgScore * 0.35 + cScore * 0.35 + Math.min(100, turnoutRatio) * 0.3)
           : clamp(mtgScore * 0.5 + cScore * 0.5);
 
-      const email = byKey[codeUpper] || null;
-      const attachedLists = allLists.filter((l) => (l.tb_key1 || '').toUpperCase().trim() === codeUpper);
+      const bareKey = codeUpper.replace(/^(TC|ISG|SDG|SC|TB)\s+/i, '').trim();
+      const email = byKey[codeUpper] || byKey[bareKey] || null;
+      const attachedLists = allLists.filter((l) => {
+        const lk = (l.tb_key1 || '').toUpperCase().trim();
+        return lk === codeUpper || lk === bareKey;
+      });
       let emailScore: number | null = null;
       let emailAlert = false;
       if (email) {
@@ -289,11 +293,25 @@ export const TBHealth360View: React.FC<TBHealth360ViewProps> = ({
     });
   }, [committees, meetings, workItems, officials, liaisons, contributions, listservData]);
 
+  const globalScopedRows = useMemo(() => {
+    const gc = (filter.groupCategory || 'ALL') as string;
+    return rows.filter((r) => {
+      if (filter.committeeId !== 'ALL' && r.id !== filter.committeeId) return false;
+      if (gc !== 'ALL') {
+        if (gc === 'OTHER' || gc === 'SC & TB') {
+          if (r.family !== 'SC & TB') return false;
+        } else if (r.family !== gc) {
+          return false;
+        }
+      }
+      return true;
+    });
+  }, [rows, filter.committeeId, filter.groupCategory]);
+
   const scopedRows = useMemo(() => {
     const q = search.trim().toLowerCase();
-    return rows
+    return globalScopedRows
       .filter((r) => {
-        if (filter.committeeId !== 'ALL' && r.id !== filter.committeeId) return false;
         if (familyFilter !== 'ALL' && r.family !== familyFilter) return false;
         if (statusFilter === 'EMAIL_ALERT' && !r.emailAlert) return false;
         else if (statusFilter !== 'ALL' && statusFilter !== 'EMAIL_ALERT' && r.status !== statusFilter) return false;
@@ -306,17 +324,17 @@ export const TBHealth360View: React.FC<TBHealth360ViewProps> = ({
         if (sortBy === 'email_desc') return (b.email?.total_emails_ytd || 0) - (a.email?.total_emails_ytd || 0);
         return a.code.localeCompare(b.code);
       });
-  }, [rows, filter.committeeId, familyFilter, statusFilter, search, sortBy]);
+  }, [globalScopedRows, familyFilter, statusFilter, search, sortBy]);
 
   const kpi = useMemo(() => {
-    const total = rows.length;
-    const healthy = rows.filter((r) => r.status === 'Healthy').length;
-    const watch = rows.filter((r) => r.status === 'Watch').length;
-    const atRisk = rows.filter((r) => r.status === 'At Risk').length;
-    const emailAlerts = rows.filter((r) => r.emailAlert).length;
-    const avgScore = total > 0 ? Math.round(rows.reduce((s, r) => s + r.healthScore, 0) / total) : 0;
+    const total = globalScopedRows.length;
+    const healthy = globalScopedRows.filter((r) => r.status === 'Healthy').length;
+    const watch = globalScopedRows.filter((r) => r.status === 'Watch').length;
+    const atRisk = globalScopedRows.filter((r) => r.status === 'At Risk').length;
+    const emailAlerts = globalScopedRows.filter((r) => r.emailAlert).length;
+    const avgScore = total > 0 ? Math.round(globalScopedRows.reduce((s, r) => s + r.healthScore, 0) / total) : 0;
     return { total, healthy, watch, atRisk, emailAlerts, avgScore };
-  }, [rows]);
+  }, [globalScopedRows]);
 
   const pieData = [
     { name: 'Healthy', value: kpi.healthy, color: '#16a34a' },
@@ -326,11 +344,11 @@ export const TBHealth360View: React.FC<TBHealth360ViewProps> = ({
 
   const topWatchChart = useMemo(
     () =>
-      [...rows]
+      [...globalScopedRows]
         .sort((a, b) => a.healthScore - b.healthScore)
         .slice(0, 12)
         .map((r) => ({ name: r.code, score: r.healthScore, status: r.status })),
-    [rows]
+    [globalScopedRows]
   );
 
   const selectedRow = useMemo(() => rows.find((r) => r.id === selectedId) || null, [rows, selectedId]);
