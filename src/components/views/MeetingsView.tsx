@@ -341,11 +341,46 @@ export const MeetingsView: React.FC<MeetingsViewProps> = ({
                 <th>Type</th>
                 <th>Format</th>
                 <th>Level</th>
-                <th className="text-right">Participants / Delegates</th>
-                <th className="text-center">Turnout Ratio</th>
-                <th className="text-right">Net Submitted</th>
-                <th className="text-right">Addressed</th>
-                <th className="text-center">Addressed %</th>
+                <th className="text-right">
+                  <span
+                    className="cursor-help underline decoration-dotted decoration-slate-400 underline-offset-4"
+                    title="Actual attendees (Participants) compared to total registered/invited delegates for this meeting."
+                  >
+                    Participants / Delegates
+                  </span>
+                </th>
+                <th className="text-center">
+                  <span
+                    className="cursor-help underline decoration-dotted decoration-slate-400 underline-offset-4"
+                    title="Attendance rate: (Participants ÷ Registered Delegates) × 100."
+                  >
+                    Turnout Ratio
+                  </span>
+                </th>
+                <th className="text-right">
+                  <span
+                    className="cursor-help underline decoration-dotted decoration-slate-400 underline-offset-4"
+                    title="Net number of contributions submitted for this meeting (excluding withdrawn or duplicate entries)."
+                  >
+                    Net Submitted
+                  </span>
+                </th>
+                <th className="text-right">
+                  <span
+                    className="cursor-help underline decoration-dotted decoration-slate-400 underline-offset-4"
+                    title="Number of submitted contributions treated/reviewed during this meeting (e.g. approved, noted, revised, or agreed)."
+                  >
+                    Addressed
+                  </span>
+                </th>
+                <th className="text-center">
+                  <span
+                    className="cursor-help underline decoration-dotted decoration-slate-400 underline-offset-4"
+                    title="Share of submitted contributions treated during this meeting: (Addressed ÷ Net Submitted) × 100."
+                  >
+                    Addressed %
+                  </span>
+                </th>
                 {onToggleFollowMeeting && <th className="text-right">Actions</th>}
               </tr>
             </thead>
