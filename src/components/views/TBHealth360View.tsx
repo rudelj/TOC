@@ -425,9 +425,30 @@ export const TBHealth360View: React.FC<TBHealth360ViewProps> = ({
       gov: avg(rows.map((r) => r.govScore)),
       participation: avg(rows.map((r) => r.participationScore)),
       email: avg(rows.map((r) => r.emailScore).filter((v): v is number => v !== null)),
-      liaison: avg(rows.map((r) => r.liaisonScore))
+      liaison: avg(rows.map((r) => r.liaisonScore)),
+      meetings: avg(rows.map((r) => r.meetingsCount)),
+      contribs: avg(rows.map((r) => r.contribsCount)),
+      emailsYtd: avg(rows.map((r) => r.email?.total_emails_ytd).filter((v): v is number => v !== undefined))
     };
   }, [rows]);
+
+  const singleMonthlyData = useMemo(() => {
+    if (!singleBody) return [];
+    const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    const mtgCnt = new Array(12).fill(0);
+    const ctbCnt = new Array(12).fill(0);
+    meetings.forEach((m) => {
+      if (m.committeeId !== singleBody.id || !m.date) return;
+      const d = new Date(m.date);
+      if (!isNaN(d.getTime())) mtgCnt[d.getMonth()] += 1;
+    });
+    contributions.forEach((c) => {
+      if (c.committeeId !== singleBody.id || !c.date) return;
+      const d = new Date(c.date);
+      if (!isNaN(d.getTime())) ctbCnt[d.getMonth()] += 1;
+    });
+    return months.map((label, idx) => ({ month: label, meetings: mtgCnt[idx], contributions: ctbCnt[idx] }));
+  }, [singleBody, meetings, contributions]);
 
   if (singleBody) {
     const sm = STATUS_META[singleBody.status];
@@ -523,104 +544,130 @@ export const TBHealth360View: React.FC<TBHealth360ViewProps> = ({
           </div>
         </div>
 
-        {/* 4 Single-TB Executive KPI Cards */}
+        {/* 4 Single-TB Operational Volume KPI Cards */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          <div className="bg-white rounded-[8px] border border-[#dbe2ea] border-l-4 p-4 shadow-[0_1px_2px_rgba(0,0,0,0.04)]" style={{ borderLeftColor: sm.color }}>
-            <div className="text-[11px] font-bold uppercase tracking-wider text-slate-500">Overall Health</div>
-            <div className="text-3xl font-extrabold mt-1 tabular-nums" style={{ color: sm.color }}>
-              {singleBody.healthScore}<span className="text-base text-slate-400 font-bold">/100</span>
-            </div>
-            <div className="text-[11px] text-slate-500 mt-3 pt-2 border-t border-slate-100 flex justify-between">
-              <span>ETSI Avg: {portfolioAvgs.overall}/100</span>
-              <span className="font-bold" style={{ color: sm.text }}>{singleBody.status}</span>
-            </div>
-          </div>
-
           <div
-            onClick={() => jumpTo(singleBody.id, 'deliveryRisk')}
+            onClick={() => jumpTo(singleBody.id, 'meetings')}
             className="cursor-pointer bg-white rounded-[8px] border border-[#dbe2ea] border-l-4 border-l-[#0066b2] p-4 shadow-[0_1px_2px_rgba(0,0,0,0.04)] hover:shadow-md transition"
           >
-            <div className="text-[11px] font-bold uppercase tracking-wider text-slate-500">Delivery (WPM)</div>
-            <div className="text-3xl font-extrabold text-slate-900 mt-1 tabular-nums">
-              {singleBody.deliveryScore === null ? 'N/A' : `${singleBody.deliveryScore}`}
-              {singleBody.deliveryScore !== null && <span className="text-base text-slate-400 font-bold">/100</span>}
+            <div className="text-[11px] font-bold uppercase tracking-wider text-slate-500">Meetings ({filter.year})</div>
+            <div className="text-3xl font-extrabold text-[#003764] mt-1 tabular-nums">
+              {singleBody.meetingsCount.toLocaleString()}
             </div>
             <div className="text-[11px] text-slate-500 mt-3 pt-2 border-t border-slate-100 flex justify-between">
-              <span>{singleBody.activeWIs > 0 ? `${singleBody.overdueWIs} overdue / ${singleBody.activeWIs} WIs` : 'No WPM Work Items'}</span>
-              <span className="text-[#0066b2] font-bold">Open →</span>
+              <span>ETSI Avg: {portfolioAvgs.meetings}</span>
+              <span className="font-semibold text-slate-700">
+                Turnout: {singleBody.turnoutRatio !== null ? `${singleBody.turnoutRatio}%` : '—'}
+              </span>
             </div>
           </div>
 
           <div
-            onClick={() => jumpTo(singleBody.id, 'governance')}
+            onClick={() => jumpTo(singleBody.id, 'contributions')}
             className="cursor-pointer bg-white rounded-[8px] border border-[#dbe2ea] border-l-4 border-l-[#8b5cf6] p-4 shadow-[0_1px_2px_rgba(0,0,0,0.04)] hover:shadow-md transition"
           >
-            <div className="text-[11px] font-bold uppercase tracking-wider text-slate-500">Governance &amp; Mandates</div>
+            <div className="text-[11px] font-bold uppercase tracking-wider text-slate-500">Contributions ({filter.year})</div>
             <div className="text-3xl font-extrabold text-slate-900 mt-1 tabular-nums">
-              {singleBody.govScore}<span className="text-base text-slate-400 font-bold">/100</span>
+              {singleBody.contribsCount.toLocaleString()}
             </div>
             <div className="text-[11px] text-slate-500 mt-3 pt-2 border-t border-slate-100 flex justify-between">
-              <span>HHI {singleBody.hhi} · {singleBody.expiringOfficials} exp. &lt;90d</span>
-              <span className="text-violet-700 font-bold">Risk →</span>
+              <span>ETSI Avg: {portfolioAvgs.contribs.toLocaleString()}</span>
+              <span className="font-bold text-violet-700">
+                {singleBody.meetingsCount > 0 ? `${(singleBody.contribsCount / singleBody.meetingsCount).toFixed(1)} / mtg` : '—'}
+              </span>
             </div>
           </div>
 
           <div className="bg-white rounded-[8px] border border-[#dbe2ea] border-l-4 border-l-[#16a34a] p-4 shadow-[0_1px_2px_rgba(0,0,0,0.04)]">
-            <div className="text-[11px] font-bold uppercase tracking-wider text-slate-500">Email Activity (2026)</div>
+            <div className="text-[11px] font-bold uppercase tracking-wider text-slate-500">Emails Sent ({filter.year})</div>
             <div className="text-3xl font-extrabold text-slate-900 mt-1 tabular-nums">
               {singleBody.email ? singleBody.email.total_emails_ytd.toLocaleString() : '—'}
             </div>
             <div className="text-[11px] text-slate-500 mt-3 pt-2 border-t border-slate-100 flex justify-between">
               <span>{singleBody.email ? `${singleBody.email.lists_count} lists · ${singleBody.email.total_subscribers.toLocaleString()} subs` : 'No list mapped'}</span>
-              {singleBody.email && singleBody.email.yoy_pct !== null && (
+              {singleBody.email && singleBody.email.yoy_pct !== null ? (
                 <span className={`font-bold ${singleBody.email.yoy_pct >= 0 ? 'text-emerald-700' : 'text-rose-600'}`}>
                   {singleBody.email.yoy_pct > 0 ? '+' : ''}{singleBody.email.yoy_pct}% YoY
                 </span>
+              ) : (
+                <span>Avg {portfolioAvgs.emailsYtd}</span>
               )}
+            </div>
+          </div>
+
+          <div className="bg-white rounded-[8px] border border-[#dbe2ea] border-l-4 p-4 shadow-[0_1px_2px_rgba(0,0,0,0.04)]" style={{ borderLeftColor: sm.color }}>
+            <div className="text-[11px] font-bold uppercase tracking-wider text-slate-500">Overall Health Score</div>
+            <div className="text-3xl font-extrabold mt-1 tabular-nums" style={{ color: sm.color }}>
+              {singleBody.healthScore}<span className="text-base text-slate-400 font-bold">/100</span>
+            </div>
+            <div className="text-[11px] text-slate-500 mt-3 pt-2 border-t border-slate-100 flex justify-between">
+              <span>{singleBody.activeWIs > 0 ? `${singleBody.activeWIs} WIs · ${singleBody.overdueWIs} late` : `HHI ${singleBody.hhi}`}</span>
+              <span className="font-bold" style={{ color: sm.text }}>{singleBody.status}</span>
             </div>
           </div>
         </div>
 
-        {/* 5 Dimensions vs ETSI Avg + Key Alerts */}
+        {/* Monthly Meetings & Contributions Pulse + 5 Dimensions & Alerts */}
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
           <div className="lg:col-span-2 bg-white rounded-[8px] border border-[#dbe2ea] p-5 shadow-[0_1px_2px_rgba(0,0,0,0.04)]">
             <div className="mb-3 flex items-center justify-between flex-wrap gap-2">
               <div>
-                <h3 className="text-sm font-bold text-slate-900">{singleBody.code} Dimensions vs ETSI Average</h3>
-                <p className="text-xs text-slate-500">Score breakdown across active dimensions (0–100)</p>
+                <h3 className="text-sm font-bold text-slate-900">{singleBody.code} Monthly Activity Pulse ({filter.year})</h3>
+                <p className="text-xs text-slate-500">Real meetings held and contributions submitted per month</p>
               </div>
-              <div className="flex items-center gap-3 text-[11px] text-slate-500">
-                <span className="inline-flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-sm bg-[#003764]" /> {singleBody.code}</span>
-                <span className="inline-flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-sm bg-slate-300" /> ETSI Avg</span>
+              <div className="flex items-center gap-3 text-[11px] text-slate-600 font-semibold">
+                <span className="inline-flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-sm bg-[#0066b2]" /> Contributions</span>
+                <span className="inline-flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-sm bg-[#16a34a]" /> Meetings</span>
               </div>
             </div>
             <div className="h-64">
               <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={barChartData} layout="vertical" margin={{ top: 4, right: 32, left: 10, bottom: 4 }}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" horizontal={false} />
-                  <XAxis type="number" domain={[0, 100]} tick={{ fontSize: 11 }} />
-                  <YAxis type="category" dataKey="name" width={165} tick={{ fontSize: 11, fill: '#334155' }} />
+                <BarChart data={singleMonthlyData} margin={{ top: 10, right: 16, left: 0, bottom: 4 }}>
+                  <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" vertical={false} />
+                  <XAxis dataKey="month" tick={{ fontSize: 11, fill: '#334155' }} />
+                  <YAxis tick={{ fontSize: 11, fill: '#64748b' }} />
                   <Tooltip />
-                  <Bar dataKey="etsiAvg" name="ETSI Avg" fill="#cbd5e1" radius={[0, 4, 4, 0]} barSize={10} />
-                  <Bar dataKey="score" name={singleBody.code} radius={[0, 4, 4, 0]} barSize={14}>
-                    {barChartData.map((d, i) => (
-                      <Cell key={`sb-${i}`} fill={d.score >= 75 ? '#16a34a' : d.score >= 55 ? '#d97706' : '#dc2626'} />
-                    ))}
-                    <LabelList dataKey="score" position="right" style={{ fontSize: 11, fill: '#0f172a', fontWeight: 700 }} />
-                  </Bar>
+                  <Bar dataKey="contributions" name="Contributions" fill="#0066b2" radius={[4, 4, 0, 0]} />
+                  <Bar dataKey="meetings" name="Meetings" fill="#16a34a" radius={[4, 4, 0, 0]} />
                 </BarChart>
               </ResponsiveContainer>
             </div>
           </div>
 
-          <div className="bg-white rounded-[8px] border border-[#dbe2ea] p-5 shadow-[0_1px_2px_rgba(0,0,0,0.04)] flex flex-col justify-between">
+          <div className="bg-white rounded-[8px] border border-[#dbe2ea] p-5 shadow-[0_1px_2px_rgba(0,0,0,0.04)] flex flex-col justify-between gap-4">
             <div>
-              <h3 className="text-sm font-bold text-slate-900 mb-3">Key Signals &amp; Action Items</h3>
-              <div className="space-y-2.5">
+              <h3 className="text-sm font-bold text-slate-900 mb-2.5">5 Health Dimensions vs ETSI Avg</h3>
+              <div className="space-y-2">
+                {dims.map((d) => (
+                  <div key={d.label}>
+                    <div className="flex justify-between text-[11px] mb-0.5">
+                      <span className="font-semibold text-slate-700">{d.label}</span>
+                      <span className="tabular-nums font-bold text-slate-800">
+                        {d.score === null ? 'N/A' : `${d.score}`}{' '}
+                        <span className="text-[10px] font-normal text-slate-400">(avg {d.etsiAvg})</span>
+                      </span>
+                    </div>
+                    <div className="h-1.5 bg-slate-100 rounded-full overflow-hidden">
+                      <div
+                        className="h-full rounded-full"
+                        style={{
+                          width: `${d.score ?? 0}%`,
+                          backgroundColor: d.score === null ? '#cbd5e1' : d.score >= 75 ? '#16a34a' : d.score >= 55 ? '#d97706' : '#dc2626'
+                        }}
+                      />
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            <div>
+              <h4 className="text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-2">Key Signals &amp; Alerts</h4>
+              <div className="space-y-1.5">
                 {alerts.map((al, idx) => (
                   <div
                     key={idx}
-                    className={`rounded-lg p-2.5 text-xs border leading-snug ${
+                    className={`rounded-md p-2 text-[11px] border leading-snug ${
                       al.level === 'bad'
                         ? 'bg-rose-50 border-rose-200 text-rose-800'
                         : al.level === 'warn'
@@ -632,12 +679,6 @@ export const TBHealth360View: React.FC<TBHealth360ViewProps> = ({
                   </div>
                 ))}
               </div>
-            </div>
-            <div className="mt-4 pt-3 border-t border-slate-100 grid grid-cols-2 gap-2 text-[11px] text-slate-600">
-              <div>Meetings: <strong className="text-slate-900 tabular-nums">{singleBody.meetingsCount}</strong></div>
-              <div>Turnout: <strong className="text-slate-900 tabular-nums">{singleBody.turnoutRatio !== null ? `${singleBody.turnoutRatio}%` : '—'}</strong></div>
-              <div>Contribs: <strong className="text-slate-900 tabular-nums">{singleBody.contribsCount}</strong></div>
-              <div>Liaisons: <strong className="text-slate-900 tabular-nums">{singleBody.liaisonsCount}</strong></div>
             </div>
           </div>
         </div>
