@@ -734,6 +734,8 @@ export function App() {
               workItems={workItems}
               contributions={contributions}
               liaisons={liaisons}
+              kpis={kpis}
+              onNavigateTab={setActiveTab}
             />
           )}
         </div>

@@ -38,6 +38,13 @@ interface DeliveryRadarViewProps {
   workItems: WorkItem[];
   contributions: Contribution[];
   liaisons: LiaisonStatement[];
+  kpis?: {
+    meetings: { totalMeetings: number };
+    contributions: { totalContributions: number };
+    officials: { totalOfficials: number };
+    externalRelations: { totalLS: number };
+  };
+  onNavigateTab?: (tab: any) => void;
 }
 
 type RiskLevel = 'critical' | 'high' | 'moderate' | 'onTrack';
@@ -92,7 +99,9 @@ export const DeliveryRadarView: React.FC<DeliveryRadarViewProps> = ({
   committees,
   workItems,
   contributions,
-  liaisons
+  liaisons,
+  kpis,
+  onNavigateTab
 }) => {
   const [riskFilter, setRiskFilter] = useState<'all' | RiskLevel>('all');
   const [typeFilter, setTypeFilter] = useState<string>('ALL');
@@ -503,6 +512,93 @@ export const DeliveryRadarView: React.FC<DeliveryRadarViewProps> = ({
     a.click();
     URL.revokeObjectURL(url);
   };
+
+  const selectedComm = committees.find((c) => c.id === filter.committeeId);
+  const isSdgScope = filter.groupCategory === 'SDG' || selectedComm?.type === 'SDG';
+  if (summary.items.length === 0 && isSdgScope) {
+    return (
+      <div className="space-y-5">
+        <div className="bg-white border border-[#dbe2ea] border-l-4 border-l-[#0066b2] rounded-[8px] p-6 shadow-[0_1px_2px_rgba(0,0,0,0.04)]">
+          <div className="flex items-start gap-3">
+            <div className="w-10 h-10 rounded-[8px] bg-[#eff6ff] border border-[#bfdbfe] text-[#0066b2] flex items-center justify-center shrink-0">
+              <Activity className="w-5 h-5" />
+            </div>
+            <div className="flex-1">
+              <h2 className="text-[1.05rem] font-extrabold text-[#003764]">
+                No WPM Work Items for Software Development Groups (SDGs)
+              </h2>
+              <p className="text-[0.82rem] text-[#475569] mt-1 max-w-3xl leading-relaxed">
+                <strong>Delivery Radar</strong> tracks slippage risk on normative Work Programme (WPM) deliverables
+                (EN, TS, TR, GS, GR). ETSI SDGs{selectedComm ? ` (${selectedComm.code})` : ' (OCF, OOP, OSL, OSM, TFS)'}{' '}
+                deliver open-source software releases instead of normative Work Items — so there are no WPM items to score here.
+              </p>
+
+              {onNavigateTab && (
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-5">
+                  <button
+                    type="button"
+                    onClick={() => onNavigateTab('meetings')}
+                    className="text-left bg-[#f8fafc] hover:bg-[#eff6ff] border border-[#dbe2ea] hover:border-[#0066b2] rounded-[8px] p-3.5 transition-colors cursor-pointer"
+                  >
+                    <div className="text-[11px] font-bold uppercase text-[#64748b]">Meetings</div>
+                    <div className="text-2xl font-extrabold text-[#003764] tabular-nums mt-0.5">
+                      {kpis?.meetings.totalMeetings ?? '—'}
+                    </div>
+                    <div className="text-[11px] font-semibold text-[#0066b2] mt-1">View Meetings →</div>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onNavigateTab('contributions')}
+                    className="text-left bg-[#f8fafc] hover:bg-[#eff6ff] border border-[#dbe2ea] hover:border-[#0066b2] rounded-[8px] p-3.5 transition-colors cursor-pointer"
+                  >
+                    <div className="text-[11px] font-bold uppercase text-[#64748b]">Contributions</div>
+                    <div className="text-2xl font-extrabold text-[#003764] tabular-nums mt-0.5">
+                      {kpis?.contributions.totalContributions ?? '—'}
+                    </div>
+                    <div className="text-[11px] font-semibold text-[#0066b2] mt-1">View Contributions →</div>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onNavigateTab('officials')}
+                    className="text-left bg-[#f8fafc] hover:bg-[#eff6ff] border border-[#dbe2ea] hover:border-[#0066b2] rounded-[8px] p-3.5 transition-colors cursor-pointer"
+                  >
+                    <div className="text-[11px] font-bold uppercase text-[#64748b]">Officials &amp; Mandates</div>
+                    <div className="text-2xl font-extrabold text-[#003764] tabular-nums mt-0.5">
+                      {kpis?.officials.totalOfficials ?? '—'}
+                    </div>
+                    <div className="text-[11px] font-semibold text-[#0066b2] mt-1">View Officials →</div>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onNavigateTab('externalRelations')}
+                    className="text-left bg-[#f8fafc] hover:bg-[#eff6ff] border border-[#dbe2ea] hover:border-[#0066b2] rounded-[8px] p-3.5 transition-colors cursor-pointer"
+                  >
+                    <div className="text-[11px] font-bold uppercase text-[#64748b]">Liaisons</div>
+                    <div className="text-2xl font-extrabold text-[#003764] tabular-nums mt-0.5">
+                      {kpis?.externalRelations.totalLS ?? '—'}
+                    </div>
+                    <div className="text-[11px] font-semibold text-[#0066b2] mt-1">View Liaisons →</div>
+                  </button>
+                </div>
+              )}
+
+              {onNavigateTab && (
+                <div className="mt-4">
+                  <button
+                    type="button"
+                    onClick={() => onNavigateTab('overview')}
+                    className="ds-btn ds-btn-default"
+                  >
+                    Open SDG Overview
+                  </button>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-5">
