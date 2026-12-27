@@ -142,7 +142,7 @@ export const TBHealth360View: React.FC<TBHealth360ViewProps> = ({
 }) => {
   const [listservData, setListservData] = useState<ListservActivityResponse | null>(null);
   const [familyFilter, setFamilyFilter] = useState<'ALL' | 'TC' | 'ISG' | 'SDG' | 'SC & TB'>('ALL');
-  const [statusFilter, setStatusFilter] = useState<'ALL' | HealthStatus | 'EMAIL_ALERT'>('ALL');
+  const [statusFilter, setStatusFilter] = useState<'ALL' | 'NOT_HEALTHY' | HealthStatus | 'EMAIL_ALERT'>('ALL');
   const [search, setSearch] = useState('');
   const [sortBy, setSortBy] = useState<'score_asc' | 'score_desc' | 'code' | 'email_desc'>('score_asc');
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -313,8 +313,9 @@ export const TBHealth360View: React.FC<TBHealth360ViewProps> = ({
     return globalScopedRows
       .filter((r) => {
         if (familyFilter !== 'ALL' && r.family !== familyFilter) return false;
-        if (statusFilter === 'EMAIL_ALERT' && !r.emailAlert) return false;
-        else if (statusFilter !== 'ALL' && statusFilter !== 'EMAIL_ALERT' && r.status !== statusFilter) return false;
+        if (statusFilter === 'NOT_HEALTHY' && r.status === 'Healthy') return false;
+        else if (statusFilter === 'EMAIL_ALERT' && !r.emailAlert) return false;
+        else if (statusFilter !== 'ALL' && statusFilter !== 'NOT_HEALTHY' && statusFilter !== 'EMAIL_ALERT' && r.status !== statusFilter) return false;
         if (q && !`${r.code} ${r.name} ${r.type}`.toLowerCase().includes(q)) return false;
         return true;
       })
@@ -951,6 +952,35 @@ export const TBHealth360View: React.FC<TBHealth360ViewProps> = ({
             ))}
           </div>
 
+          <div className="flex flex-wrap items-center gap-1.5">
+            {([
+              ['ALL', 'All'],
+              ['NOT_HEALTHY', 'Not Healthy'],
+              ['At Risk', 'At Risk'],
+              ['Watch', 'Watch'],
+              ['Healthy', 'Healthy']
+            ] as const).map(([key, label]) => (
+              <button
+                key={key}
+                type="button"
+                onClick={() => setStatusFilter(key)}
+                className={`px-2.5 py-1 rounded-full text-[11px] font-semibold border transition whitespace-nowrap ${
+                  statusFilter === key
+                    ? key === 'NOT_HEALTHY' || key === 'At Risk'
+                      ? 'bg-[#dc2626] text-white border-[#dc2626]'
+                      : key === 'Watch'
+                      ? 'bg-[#d97706] text-white border-[#d97706]'
+                      : key === 'Healthy'
+                      ? 'bg-[#16a34a] text-white border-[#16a34a]'
+                      : 'bg-[#003764] text-white border-[#003764]'
+                    : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
+                }`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+
           <div className="flex flex-wrap items-center gap-2">
             <select
               value={sortBy}
@@ -1058,7 +1088,17 @@ export const TBHealth360View: React.FC<TBHealth360ViewProps> = ({
                     <td className="px-4 py-2.5 text-right whitespace-nowrap">
                       <button
                         type="button"
-                        onClick={() => setSelectedId(r.id)}
+                        onClick={() => {
+                          onSelectCommittee(r.id);
+                          window.scrollTo({ top: 0, behavior: 'smooth' });
+                          try {
+                            if (window.parent && window.parent !== window) {
+                              window.parent.scrollTo({ top: 0, behavior: 'smooth' });
+                            }
+                          } catch {
+                            // Ignore cross-origin scroll restrictions
+                          }
+                        }}
                         className="px-2.5 py-1 rounded bg-[#f1f5f9] hover:bg-[#e2e8f0] border border-[#cbd5e1] text-[#003764] font-semibold text-[11px] transition"
                       >
                         360° Detail
