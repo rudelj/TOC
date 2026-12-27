@@ -19,7 +19,8 @@ export type TabKey =
   | 'officials'
   | 'externalRelations'
   | 'governance'
-  | 'deliveryRisk';
+  | 'deliveryRisk'
+  | 'health360';
 
 interface NavigationTabsProps {
   activeTab: TabKey;

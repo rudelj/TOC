@@ -22,6 +22,7 @@ import { OfficialsView } from './components/views/OfficialsView';
 import { ExternalRelationsView } from './components/views/ExternalRelationsView';
 import { GovernanceRiskView } from './components/views/GovernanceRiskView';
 import { DeliveryRadarView } from './components/views/DeliveryRadarView';
+import { TBHealth360View } from './components/views/TBHealth360View';
 import { fetchLiveDatabaseData } from './services/api';
 import { Download, RefreshCw, Share2, CheckCircle2 } from 'lucide-react';
 import {
@@ -201,7 +202,8 @@ export function App() {
       'officials',
       'externalRelations',
       'governance',
-      'deliveryRisk'
+      'deliveryRisk',
+      'health360'
     ];
     const rawTab = sp.get('tab') as TabKey;
     const tab: TabKey = validTabs.includes(rawTab) ? rawTab : 'overview';
@@ -340,7 +342,8 @@ export function App() {
           'officials',
           'externalRelations',
           'governance',
-        'deliveryRisk'
+          'deliveryRisk',
+          'health360'
         ];
         if (validTabs.includes(event.data.tab)) {
           setActiveTab(event.data.tab);
@@ -408,7 +411,8 @@ export function App() {
         'officials',
         'externalRelations',
         'governance',
-        'deliveryRisk'
+        'deliveryRisk',
+        'health360'
       ];
       const rawTab = sp.get('tab') as TabKey;
       setActiveTab(validTabs.includes(rawTab) ? rawTab : 'overview');
@@ -736,6 +740,23 @@ export function App() {
               liaisons={liaisons}
               kpis={kpis}
               onNavigateTab={setActiveTab}
+            />
+          )}
+
+          {activeTab === 'health360' && (
+            <TBHealth360View
+              filter={filter}
+              committees={committees}
+              workingGroups={workingGroups}
+              meetings={meetings}
+              workItems={workItems}
+              officials={officials}
+              liaisons={liaisons}
+              contributions={contributions}
+              onNavigateTab={setActiveTab}
+              onSelectCommittee={(id) =>
+                setFilter((prev) => ({ ...prev, groupCategory: 'ALL', committeeId: id }))
+              }
             />
           )}
         </div>

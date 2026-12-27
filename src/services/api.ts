@@ -36,6 +36,20 @@ export interface ListservTbActivity {
   health: 'Active' | 'Declining' | 'Dormant';
 }
 
+export interface ListservListActivity {
+  tb_id: number;
+  tb_type: string;
+  tb_key1: string;
+  listname: string;
+  subscribers: number;
+  emails_ytd: number;
+  emails_prev_year: number;
+  yoy_pct: number | null;
+  last_email_at: string | null;
+  days_since_last_email: number | null;
+  health: 'Active' | 'Declining' | 'Dormant';
+}
+
 export interface ListservActivityResponse {
   year: number;
   prev_year: number;
@@ -53,6 +67,7 @@ export interface ListservActivityResponse {
   };
   tbs?: ListservTbActivity[];
   by_key: Record<string, ListservTbActivity>;
+  lists?: ListservListActivity[];
 }
 
 let _listservMemCache: { ts: number; data: ListservActivityResponse } | null = null;
