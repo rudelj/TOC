@@ -137,6 +137,7 @@ export type OfficialRole =
 
 export interface Official {
   id: string;
+  personId?: number | null;
   tbId?: number;
   committeeId: string;
   name: string;

@@ -1,11 +1,12 @@
 import React from 'react';
-import { Committee, FilterState, GroupCategoryFilter } from '../../types';
+import { Committee, FilterState, GroupCategoryFilter, Official } from '../../types';
 import { SearchableCommitteeSelect } from './SearchableCommitteeSelect';
 import { FollowGroupButton } from './FollowGroupButton';
 import { RotateCcw, UserCheck, Bookmark } from 'lucide-react';
 
 interface FilterPanelProps {
   committees: Committee[];
+  officials?: Official[];
   filter: FilterState;
   onFilterChange: (newFilter: FilterState) => void;
   isLiveDb?: boolean;
@@ -17,6 +18,7 @@ interface FilterPanelProps {
 
 export const FilterPanel: React.FC<FilterPanelProps> = ({
   committees,
+  officials = [],
   filter,
   onFilterChange,
   isLiveDb = false,
@@ -32,6 +34,41 @@ export const FilterPanel: React.FC<FilterPanelProps> = ({
   const others = committees.filter((c) => c.type === 'SC' || c.type === 'TB');
 
   const selectedComm = committees.find((c) => c.id === filter.committeeId);
+
+  const selectedOfficials = React.useMemo(() => {
+    if (!selectedComm || !officials.length) return [];
+    const seen = new Set<string>();
+    const mainBody = officials.filter((o) => o.committeeId === selectedComm.id);
+    // Prefer top-level TB officials; keep unique person+role pairs
+    const topLevel = mainBody.filter((o) =>
+      ['TC', 'ISG', 'SDG', 'SC', 'TB'].includes((o.bodyType || '').toUpperCase())
+    );
+    const pool = topLevel.length > 0 ? topLevel : mainBody;
+    return pool.filter((o) => {
+      const key = `${o.personId || o.cleanName || o.name}::${o.role}`;
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    });
+  }, [selectedComm, officials]);
+
+  const handleOpenPerson = (off: Official) => {
+    const cleanName = off.cleanName || off.name;
+    if (window.parent && window.parent !== window) {
+      window.parent.postMessage(
+        {
+          type: 'toc:openPerson',
+          personId: off.personId || null,
+          name: cleanName
+        },
+        '*'
+      );
+    } else if (off.personId) {
+      window.open(`/ds/#open-person-${off.personId}`, '_blank', 'noopener');
+    } else {
+      window.open('/ds/#persons', '_blank', 'noopener');
+    }
+  };
 
   const handleCategoryChange = (category: GroupCategoryFilter) => {
     let newCommitteeId = filter.committeeId;
@@ -256,6 +293,22 @@ export const FilterPanel: React.FC<FilterPanelProps> = ({
                   Lead TO: <strong className="text-[#003764]">{selectedComm.leadTechnicalOfficer}</strong>
                 </span>
               </span>
+              {selectedOfficials.map((off) => (
+                <button
+                  key={`${off.id}-${off.role}`}
+                  type="button"
+                  onClick={() => handleOpenPerson(off)}
+                  title={`${off.rawRole || off.role}${off.organization ? ` — ${off.organization}` : ''} (Open person profile)`}
+                  className="inline-flex items-center gap-1 bg-white hover:bg-[#eff6ff] border border-[#cbd5e1] hover:border-[#0066b2] text-[#1f2937] px-2 py-0.5 rounded-full font-medium whitespace-nowrap cursor-pointer transition-colors"
+                >
+                  <span className="text-[0.68rem] uppercase tracking-wide text-[#64748b] font-semibold">
+                    {off.role}:
+                  </span>
+                  <span className="text-[#0066b2] hover:underline font-semibold">
+                    {off.cleanName || off.name}
+                  </span>
+                </button>
+              ))}
               {onToggleFollow && (
                 <FollowGroupButton
                   isFollowing={Boolean(followedIds?.has(selectedComm.id))}

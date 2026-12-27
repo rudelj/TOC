@@ -646,6 +646,7 @@ export function App() {
         {/* DS Unified Scope & Filter Card */}
         <FilterPanel
           committees={committees}
+          officials={officials}
           filter={filter}
           onFilterChange={setFilter}
           isLiveDb={isLiveDb}
