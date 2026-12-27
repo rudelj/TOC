@@ -415,6 +415,305 @@ export const TBHealth360View: React.FC<TBHealth360ViewProps> = ({
     onNavigateTab(tab);
   };
 
+  // Single-TB Executive 360° Dashboard when a specific Technical Body is selected
+  const singleBody = filter.committeeId !== 'ALL' && globalScopedRows.length === 1 ? globalScopedRows[0] : null;
+  const portfolioAvgs = useMemo(() => {
+    const avg = (vals: number[]) => (vals.length > 0 ? Math.round(vals.reduce((a, b) => a + b, 0) / vals.length) : 0);
+    return {
+      overall: avg(rows.map((r) => r.healthScore)),
+      delivery: avg(rows.map((r) => r.deliveryScore).filter((v): v is number => v !== null)),
+      gov: avg(rows.map((r) => r.govScore)),
+      participation: avg(rows.map((r) => r.participationScore)),
+      email: avg(rows.map((r) => r.emailScore).filter((v): v is number => v !== null)),
+      liaison: avg(rows.map((r) => r.liaisonScore))
+    };
+  }, [rows]);
+
+  if (singleBody) {
+    const sm = STATUS_META[singleBody.status];
+    const dims = [
+      { label: 'Delivery (WPM)', score: singleBody.deliveryScore, etsiAvg: portfolioAvgs.delivery, weight: '25%' },
+      { label: 'Governance & Mandates', score: singleBody.govScore, etsiAvg: portfolioAvgs.gov, weight: '25%' },
+      { label: 'Meetings & Contributions', score: singleBody.participationScore, etsiAvg: portfolioAvgs.participation, weight: '20%' },
+      { label: 'Email Vitality (LISTSERV)', score: singleBody.emailScore, etsiAvg: portfolioAvgs.email, weight: '20%' },
+      { label: 'External Relations (Liaisons)', score: singleBody.liaisonScore, etsiAvg: portfolioAvgs.liaison, weight: '10%' }
+    ];
+    const barChartData = dims
+      .filter((d) => d.score !== null)
+      .map((d) => ({ name: d.label, score: d.score as number, etsiAvg: d.etsiAvg }));
+
+    const alerts: Array<{ level: 'warn' | 'bad' | 'ok'; text: string }> = [];
+    if (singleBody.overdueWIs > 0) {
+      alerts.push({
+        level: 'warn',
+        text: `${singleBody.overdueWIs} of ${singleBody.activeWIs} active Work Items are overdue (check Delivery Radar).`
+      });
+    }
+    if (singleBody.unassignedWIs > 0) {
+      alerts.push({
+        level: 'bad',
+        text: `${singleBody.unassignedWIs} active Work Item(s) have no rapporteur assigned.`
+      });
+    }
+    if (singleBody.expiringOfficials > 0) {
+      alerts.push({
+        level: 'warn',
+        text: `${singleBody.expiringOfficials} of ${singleBody.totalOfficials} official mandate(s) expire within 90 days.`
+      });
+    }
+    if (singleBody.email && singleBody.emailAlert) {
+      alerts.push({
+        level: 'bad',
+        text: `Mailing list activity alert: ${singleBody.email.health} (${singleBody.email.yoy_pct !== null ? `${singleBody.email.yoy_pct > 0 ? '+' : ''}${singleBody.email.yoy_pct}% YoY` : 'no YoY baseline'}).`
+      });
+    }
+    if (singleBody.attachedLists.some((l) => l.health === 'Dormant' || l.health === 'Declining')) {
+      const dormantCnt = singleBody.attachedLists.filter((l) => l.health === 'Dormant').length;
+      const declCnt = singleBody.attachedLists.filter((l) => l.health === 'Declining').length;
+      alerts.push({
+        level: 'warn',
+        text: `Sub-lists watch: ${dormantCnt} dormant and ${declCnt} declining mailing list(s) under ${singleBody.code}.`
+      });
+    }
+    if (alerts.length === 0) {
+      alerts.push({ level: 'ok', text: 'No major delivery, mandate or mailing list risk detected.' });
+    }
+
+    return (
+      <div className="space-y-5">
+        {/* Single-TB Header */}
+        <div className="bg-white rounded-[8px] border border-[#dbe2ea] border-l-4 border-l-[#003764] p-4 flex flex-wrap items-center justify-between gap-3 shadow-[0_1px_2px_rgba(0,0,0,0.04)]">
+          <div>
+            <div className="flex items-center gap-2 flex-wrap">
+              <Activity className="w-5 h-5 text-[#0066b2]" />
+              <span className="text-[#003764] font-extrabold text-base">
+                {singleBody.code} — {singleBody.name}
+              </span>
+              <span className="px-2 py-0.5 rounded bg-slate-100 text-slate-700 text-[11px] font-bold">{singleBody.family}</span>
+              <span
+                className="px-2.5 py-0.5 rounded-full text-[11px] font-bold whitespace-nowrap"
+                style={{ backgroundColor: sm.bg, color: sm.text, border: `1px solid ${sm.border}` }}
+              >
+                {singleBody.healthScore}/100 · {singleBody.status}
+              </span>
+              {listservData && (
+                <span
+                  className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
+                    listservData.mode === 'LIVE'
+                      ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                      : 'bg-amber-50 text-amber-700 border border-amber-200'
+                  }`}
+                >
+                  LISTSERV: {listservData.mode === 'LIVE' ? 'LIVE' : `Snapshot ${listservData.snapshot_date || ''}`}
+                </span>
+              )}
+            </div>
+            <p className="text-xs text-[#64748b] mt-1">
+              Executive 360° diagnostic vs ETSI average ({portfolioAvgs.overall}/100) — clear the Technical Body selector above to return to the full portfolio view.
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <button type="button" onClick={() => onSelectCommittee('ALL')} className="ds-btn ds-btn-default text-xs">
+              ← All Bodies
+            </button>
+            <button type="button" onClick={exportCsv} className="ds-btn ds-btn-default text-xs">
+              <Download className="w-3.5 h-3.5" />
+              <span>Export CSV</span>
+            </button>
+          </div>
+        </div>
+
+        {/* 4 Single-TB Executive KPI Cards */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div className="bg-white rounded-[8px] border border-[#dbe2ea] border-l-4 p-4 shadow-[0_1px_2px_rgba(0,0,0,0.04)]" style={{ borderLeftColor: sm.color }}>
+            <div className="text-[11px] font-bold uppercase tracking-wider text-slate-500">Overall Health</div>
+            <div className="text-3xl font-extrabold mt-1 tabular-nums" style={{ color: sm.color }}>
+              {singleBody.healthScore}<span className="text-base text-slate-400 font-bold">/100</span>
+            </div>
+            <div className="text-[11px] text-slate-500 mt-3 pt-2 border-t border-slate-100 flex justify-between">
+              <span>ETSI Avg: {portfolioAvgs.overall}/100</span>
+              <span className="font-bold" style={{ color: sm.text }}>{singleBody.status}</span>
+            </div>
+          </div>
+
+          <div
+            onClick={() => jumpTo(singleBody.id, 'deliveryRisk')}
+            className="cursor-pointer bg-white rounded-[8px] border border-[#dbe2ea] border-l-4 border-l-[#0066b2] p-4 shadow-[0_1px_2px_rgba(0,0,0,0.04)] hover:shadow-md transition"
+          >
+            <div className="text-[11px] font-bold uppercase tracking-wider text-slate-500">Delivery (WPM)</div>
+            <div className="text-3xl font-extrabold text-slate-900 mt-1 tabular-nums">
+              {singleBody.deliveryScore === null ? 'N/A' : `${singleBody.deliveryScore}`}
+              {singleBody.deliveryScore !== null && <span className="text-base text-slate-400 font-bold">/100</span>}
+            </div>
+            <div className="text-[11px] text-slate-500 mt-3 pt-2 border-t border-slate-100 flex justify-between">
+              <span>{singleBody.activeWIs > 0 ? `${singleBody.overdueWIs} overdue / ${singleBody.activeWIs} WIs` : 'No WPM Work Items'}</span>
+              <span className="text-[#0066b2] font-bold">Open →</span>
+            </div>
+          </div>
+
+          <div
+            onClick={() => jumpTo(singleBody.id, 'governance')}
+            className="cursor-pointer bg-white rounded-[8px] border border-[#dbe2ea] border-l-4 border-l-[#8b5cf6] p-4 shadow-[0_1px_2px_rgba(0,0,0,0.04)] hover:shadow-md transition"
+          >
+            <div className="text-[11px] font-bold uppercase tracking-wider text-slate-500">Governance &amp; Mandates</div>
+            <div className="text-3xl font-extrabold text-slate-900 mt-1 tabular-nums">
+              {singleBody.govScore}<span className="text-base text-slate-400 font-bold">/100</span>
+            </div>
+            <div className="text-[11px] text-slate-500 mt-3 pt-2 border-t border-slate-100 flex justify-between">
+              <span>HHI {singleBody.hhi} · {singleBody.expiringOfficials} exp. &lt;90d</span>
+              <span className="text-violet-700 font-bold">Risk →</span>
+            </div>
+          </div>
+
+          <div className="bg-white rounded-[8px] border border-[#dbe2ea] border-l-4 border-l-[#16a34a] p-4 shadow-[0_1px_2px_rgba(0,0,0,0.04)]">
+            <div className="text-[11px] font-bold uppercase tracking-wider text-slate-500">Email Activity (2026)</div>
+            <div className="text-3xl font-extrabold text-slate-900 mt-1 tabular-nums">
+              {singleBody.email ? singleBody.email.total_emails_ytd.toLocaleString() : '—'}
+            </div>
+            <div className="text-[11px] text-slate-500 mt-3 pt-2 border-t border-slate-100 flex justify-between">
+              <span>{singleBody.email ? `${singleBody.email.lists_count} lists · ${singleBody.email.total_subscribers.toLocaleString()} subs` : 'No list mapped'}</span>
+              {singleBody.email && singleBody.email.yoy_pct !== null && (
+                <span className={`font-bold ${singleBody.email.yoy_pct >= 0 ? 'text-emerald-700' : 'text-rose-600'}`}>
+                  {singleBody.email.yoy_pct > 0 ? '+' : ''}{singleBody.email.yoy_pct}% YoY
+                </span>
+              )}
+            </div>
+          </div>
+        </div>
+
+        {/* 5 Dimensions vs ETSI Avg + Key Alerts */}
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
+          <div className="lg:col-span-2 bg-white rounded-[8px] border border-[#dbe2ea] p-5 shadow-[0_1px_2px_rgba(0,0,0,0.04)]">
+            <div className="mb-3 flex items-center justify-between flex-wrap gap-2">
+              <div>
+                <h3 className="text-sm font-bold text-slate-900">{singleBody.code} Dimensions vs ETSI Average</h3>
+                <p className="text-xs text-slate-500">Score breakdown across active dimensions (0–100)</p>
+              </div>
+              <div className="flex items-center gap-3 text-[11px] text-slate-500">
+                <span className="inline-flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-sm bg-[#003764]" /> {singleBody.code}</span>
+                <span className="inline-flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-sm bg-slate-300" /> ETSI Avg</span>
+              </div>
+            </div>
+            <div className="h-64">
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={barChartData} layout="vertical" margin={{ top: 4, right: 32, left: 10, bottom: 4 }}>
+                  <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" horizontal={false} />
+                  <XAxis type="number" domain={[0, 100]} tick={{ fontSize: 11 }} />
+                  <YAxis type="category" dataKey="name" width={165} tick={{ fontSize: 11, fill: '#334155' }} />
+                  <Tooltip />
+                  <Bar dataKey="etsiAvg" name="ETSI Avg" fill="#cbd5e1" radius={[0, 4, 4, 0]} barSize={10} />
+                  <Bar dataKey="score" name={singleBody.code} radius={[0, 4, 4, 0]} barSize={14}>
+                    {barChartData.map((d, i) => (
+                      <Cell key={`sb-${i}`} fill={d.score >= 75 ? '#16a34a' : d.score >= 55 ? '#d97706' : '#dc2626'} />
+                    ))}
+                    <LabelList dataKey="score" position="right" style={{ fontSize: 11, fill: '#0f172a', fontWeight: 700 }} />
+                  </Bar>
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
+          </div>
+
+          <div className="bg-white rounded-[8px] border border-[#dbe2ea] p-5 shadow-[0_1px_2px_rgba(0,0,0,0.04)] flex flex-col justify-between">
+            <div>
+              <h3 className="text-sm font-bold text-slate-900 mb-3">Key Signals &amp; Action Items</h3>
+              <div className="space-y-2.5">
+                {alerts.map((al, idx) => (
+                  <div
+                    key={idx}
+                    className={`rounded-lg p-2.5 text-xs border leading-snug ${
+                      al.level === 'bad'
+                        ? 'bg-rose-50 border-rose-200 text-rose-800'
+                        : al.level === 'warn'
+                        ? 'bg-amber-50 border-amber-200 text-amber-800'
+                        : 'bg-emerald-50 border-emerald-200 text-emerald-800'
+                    }`}
+                  >
+                    {al.text}
+                  </div>
+                ))}
+              </div>
+            </div>
+            <div className="mt-4 pt-3 border-t border-slate-100 grid grid-cols-2 gap-2 text-[11px] text-slate-600">
+              <div>Meetings: <strong className="text-slate-900 tabular-nums">{singleBody.meetingsCount}</strong></div>
+              <div>Turnout: <strong className="text-slate-900 tabular-nums">{singleBody.turnoutRatio !== null ? `${singleBody.turnoutRatio}%` : '—'}</strong></div>
+              <div>Contribs: <strong className="text-slate-900 tabular-nums">{singleBody.contribsCount}</strong></div>
+              <div>Liaisons: <strong className="text-slate-900 tabular-nums">{singleBody.liaisonsCount}</strong></div>
+            </div>
+          </div>
+        </div>
+
+        {/* Attached Mailing Lists Table */}
+        <div className="ds-table-card">
+          <div className="ds-table-header-bar flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2 text-sm font-bold text-[#003764]">
+              <Mail className="w-4 h-4" />
+              <span>Attached Mailing Lists — {singleBody.code} ({singleBody.attachedLists.length})</span>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <button type="button" onClick={() => jumpTo(singleBody.id, 'overview')} className="ds-btn ds-btn-default text-xs">
+                Overview <ArrowUpRight className="w-3.5 h-3.5" />
+              </button>
+              <button type="button" onClick={() => jumpTo(singleBody.id, 'meetings')} className="ds-btn ds-btn-default text-xs">
+                Meetings <ArrowUpRight className="w-3.5 h-3.5" />
+              </button>
+              <button type="button" onClick={() => jumpTo(singleBody.id, 'contributions')} className="ds-btn ds-btn-default text-xs">
+                Contributions <ArrowUpRight className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          </div>
+          {singleBody.attachedLists.length > 0 ? (
+            <div className="overflow-x-auto">
+              <table className="w-full text-xs text-left border-collapse">
+                <thead>
+                  <tr className="bg-[#f8fafc] border-b border-[#dbe2ea] text-[10px] font-bold uppercase text-slate-500">
+                    <th className="px-4 py-2.5">List Name</th>
+                    <th className="px-3 py-2.5 text-right">Subscribers</th>
+                    <th className="px-3 py-2.5 text-right">Emails 2026</th>
+                    <th className="px-3 py-2.5 text-right">Emails 2025</th>
+                    <th className="px-3 py-2.5 text-right">YoY</th>
+                    <th className="px-3 py-2.5">Last Post</th>
+                    <th className="px-4 py-2.5 text-center">Health</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {singleBody.attachedLists.map((l) => (
+                    <tr key={l.listname} className="hover:bg-[#f1f7fc]">
+                      <td className="px-4 py-2 font-semibold text-[#003764]">{l.listname}</td>
+                      <td className="px-3 py-2 text-right tabular-nums">{l.subscribers}</td>
+                      <td className="px-3 py-2 text-right tabular-nums font-bold">{l.emails_ytd}</td>
+                      <td className="px-3 py-2 text-right tabular-nums text-slate-500">{l.emails_prev_year}</td>
+                      <td className={`px-3 py-2 text-right tabular-nums font-semibold ${l.yoy_pct !== null && l.yoy_pct < -30 ? 'text-rose-600' : l.yoy_pct !== null && l.yoy_pct >= 0 ? 'text-emerald-700' : 'text-slate-600'}`}>
+                        {l.yoy_pct !== null ? `${l.yoy_pct > 0 ? '+' : ''}${l.yoy_pct}%` : '—'}
+                      </td>
+                      <td className="px-3 py-2 text-slate-500 whitespace-nowrap">{l.last_email_at ? l.last_email_at.slice(0, 10) : '—'}</td>
+                      <td className="px-4 py-2 text-center">
+                        <span
+                          className={`inline-block px-2 py-0.5 rounded-full text-[10px] font-bold whitespace-nowrap ${
+                            l.health === 'Active'
+                              ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                              : l.health === 'Declining'
+                              ? 'bg-amber-50 text-amber-700 border border-amber-200'
+                              : 'bg-rose-50 text-rose-700 border border-rose-200'
+                          }`}
+                        >
+                          {l.health}
+                        </span>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ) : (
+            <div className="p-6 text-center text-xs text-slate-400">
+              No mailing lists mapped to {singleBody.code} in LISTSERV_DB.
+            </div>
+          )}
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-5">
       {/* Header Banner */}
